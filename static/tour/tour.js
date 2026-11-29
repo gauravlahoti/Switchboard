@@ -155,31 +155,38 @@
 
   function spot(ids) { S.spotIds = ids ? [].concat(ids) : null; }
 
+  /** What to frame, and how round its corners are. A graph node is framed by its card alone: the
+   *  node group also holds the timing chip and the check badge, which stick out and would pull the
+   *  ring off-centre. */
   function targets() {
     const out = [];
     (S.spotIds || []).forEach(id => {
       const el = $(id); if (!el) return;
-      out.push(el.tagName === 'OUTPUT' ? (el.closest('.metric') || el) : el); // a tile is found by its number
+      // A tile is ringed just inside its edge: the tiles touch, so an outer ring would run into its neighbour and spill over the page below.
+      const tile = el.tagName === 'OUTPUT' ? el.closest('.metric') : (el.classList && el.classList.contains('metric') ? el : null);
+      if (tile) { out.push({ el: tile, r: 12, pad: -3 }); return; }
+      const card = el.querySelector && el.querySelector('rect.card');
+      out.push(card ? { el: card, r: 22, pad: PAD } : { el, r: 14, pad: PAD });   // the card's own corners are 16, plus the padding
     });
-    return out.filter(e => e && e.isConnected);
+    return out.filter(t => t.el && t.el.isConnected);
   }
 
   function drawSpot(dt) {
-    const els = S.active ? targets() : [];
-    const want = els.map(e => {
-      const r = e.getBoundingClientRect();
-      return { x: r.left - PAD, y: r.top - PAD, w: r.width + PAD * 2, h: r.height + PAD * 2 };
+    const ts = S.active ? targets() : [];
+    const want = ts.map(t => {
+      const r = t.el.getBoundingClientRect();
+      return { x: r.left - t.pad, y: r.top - t.pad, w: r.width + t.pad * 2, h: r.height + t.pad * 2, r: t.r };
     });
     // Ease toward the target so the ring glides from one step to the next.
     const k = 1 - Math.exp(-Math.min(dt, 100) / 90);
     slots = want.map((w, i) => {
       const c = slots[i] || slots[0] || w;
-      return { x: c.x + (w.x - c.x) * k, y: c.y + (w.y - c.y) * k, w: c.w + (w.w - c.w) * k, h: c.h + (w.h - c.h) * k };
+      return { x: c.x + (w.x - c.x) * k, y: c.y + (w.y - c.y) * k, w: c.w + (w.w - c.w) * k, h: c.h + (w.h - c.h) * k, r: w.r };
     });
     while (rings.length < slots.length) { const d = document.createElement('div'); d.className = 'tour-ring'; document.body.appendChild(d); rings.push(d); }
     rings.forEach((d, i) => {
       const c = slots[i]; d.hidden = !c; if (!c) return;
-      d.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px`;
+      d.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px;border-radius:${c.r}px`;
     });
   }
 
