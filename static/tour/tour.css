@@ -79,7 +79,7 @@
 .welcome .w-start small { display: block; margin-top: 2px; font-weight: 400; font-size: .78em; opacity: .75; }
 .welcome .w-start.alt { background: transparent; color: var(--text); border: 1px solid var(--line-strong); }
 .welcome .w-start.alt:hover { border-color: var(--jev); color: var(--jev); opacity: 1; }
-.tour-live .welcome { display: none; }
+.welcome .w-start.playing { cursor: default; }
 
 @media (max-width: 900px) {
   .g-say { font-size: 13px; min-height: 6em; }

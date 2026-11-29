@@ -26,9 +26,8 @@
   const WORDS_PER_SECOND = 2.6;     // silent beats: how long a caption stays up
   const MIN_BEAT_MS = 2200;
   const SLOWEST = 0.12;             // never slow a fast step below this share of real time
+  const FASTEST = 8;                // nor run a slow one (a long model wait) faster than this
   const FILL = 0.7;                 // a beat's events spread over this share of its narration
-  const IDLE_SKIP_AFTER_MS = 2500;  // a wait this long with nothing happening is skipped
-  const IDLE_KEEP_MS = 1200;        // ...down to this much, so the wait is still felt
   const APPROVAL_CLICK_GAP_MS = 900;
 
   let tour = null;
@@ -190,7 +189,7 @@
     const beat = S.seq[i];
     $('g-count').textContent = String(i + 1).padStart(2, '0') + ' of ' + String(S.seq.length).padStart(2, '0');
     $('g-title').textContent = beat.title || '';
-    $('g-say').textContent = beat.say;
+    $('g-say').textContent = beat.text || beat.say;   // `say` is what is spoken; `text` is what is shown, when they differ
     document.querySelectorAll('#g-ticks li').forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'now' : ''; });
     spot(beat.spot || null);
   }
@@ -214,10 +213,11 @@
       const windowMs = S.target >= S.cur.idx ? S.cur.rec.events[S.target].t - S.cur.vt : 0;
       narrate(beat);
       // Slow a fast step so it is seen; leave a long one at real speed (idle waits are skipped below).
-      S.speed = windowMs > 0 ? Math.min(1, Math.max(SLOWEST, windowMs / (S.narr.ms * FILL))) : 1;
+      S.speed = windowMs > 0 ? Math.min(FASTEST, Math.max(SLOWEST, windowMs / (S.narr.ms * FILL))) : 1;
     } else {
       if (!opts.sequential || S.cur) { replaying = false; running = false; clearStage(); resetGraph(); $('wf').classList.remove('running'); S.cur = null; }
       S.target = -1; S.speed = 1; narrate(beat);
+      if (!thread.querySelector('#welcome')) thread.appendChild(welcomeCard(S.cut));
     }
     showBeat(i);
     S.hold = false;
@@ -249,12 +249,6 @@
     if (c && S.target >= c.idx) {
       reached = false;
       if (!S.blocked) {
-        // A long wait with nothing in it is skipped, and the page says so.
-        const next = c.rec.events[c.idx];
-        if (next.t - c.vt > IDLE_SKIP_AFTER_MS) {
-          const skipped = next.t - c.vt - IDLE_KEEP_MS;
-          c.vt += skipped; flash(`Skipped ${(skipped / 1000).toFixed(0)} s of model time`);
-        }
         c.vt += dt * S.speed;
         while (c.idx <= S.target && c.rec.events[c.idx].t <= c.vt && !S.blocked) {
           dispatch(c.rec.events[c.idx++], false);
@@ -352,20 +346,41 @@
 
   // ---------------------------------------------------------------- the welcome card
 
-  function showWelcome() {
-    if (!document.body.classList.contains('tour-only') || S.active) return;
-    if (thread.children.length) return;
+  /** The card in the middle of the pane: the Switchboard mark and the tour choices. It is on screen
+   *  before the tour starts, during the intro, and again at the end, so a viewer can always pick
+   *  (or switch) the tour. `active` is the cut now playing, or null before anything has started. */
+  function welcomeCard(active) {
     const w = document.createElement('div');
     w.className = 'welcome'; w.id = 'welcome';
+    const btn = k => {
+      const on = active ? k === active : k === 'highlight';
+      return `<button type="button" class="w-start${on ? '' : ' alt'}${active && k === active ? ' playing' : ''}" data-cut="${k}">${tour.cuts[k].label}<small>${active && k === active ? 'Playing now' : tour.cuts[k].length}</small></button>`;
+    };
     w.innerHTML = `
       <div class="w-mark">${document.querySelector('.brand .mark')?.outerHTML || ''}</div>
       <h1>Switchboard</h1>
       <p class="w-line">An IT service desk agent that keeps fast judgment and slow reasoning apart.</p>
       <p class="w-sub">Watch real recorded runs play out on the workflow at left, one step at a time, with each decision explained.</p>
-      <div class="w-cuts">${['highlight', 'full'].map(k => `<button type="button" class="w-start${k === 'full' ? ' alt' : ''}" data-cut="${k}">${(tour.cuts[k].label)}<small>${tour.cuts[k].length}</small></button>`).join('')}</div>
-      <p class="w-meta">Sound on for the narration. Pause or skip any time.</p>`;
-    thread.appendChild(w);
-    w.querySelectorAll('.w-start').forEach(b => b.addEventListener('click', () => start(b.dataset.cut)));
+      <div class="w-cuts">${['highlight', 'full'].map(btn).join('')}</div>
+      <p class="w-meta">${active ? 'Pick the other one to switch tours.' : 'Sound on for the narration. Pause or skip any time.'}</p>`;
+    w.querySelectorAll('.w-start').forEach(b => b.addEventListener('click', () => (S.active ? switchCut(b.dataset.cut) : start(b.dataset.cut))));
+    return w;
+  }
+
+  function showWelcome() {
+    if (!document.body.classList.contains('tour-only') || S.active) return;
+    if (thread.children.length) return;
+    thread.appendChild(welcomeCard(null));
+  }
+
+  /** Change tour from the card: the same player, a different list of steps, from the top. */
+  function switchCut(cut) {
+    if (!tour.cuts[cut]) return;
+    S.cut = cut;
+    S.seq = tour.beats.filter(b => (b.cuts || ['highlight', 'full']).includes(cut));
+    buildGuide();
+    S.finished = false; S.playing = true; setPlayLabel(); setMuted(muted);
+    gotoBeat(0);
   }
 
   window.SBTour = { start, exit, toggle, state: S, load, showWelcome };
