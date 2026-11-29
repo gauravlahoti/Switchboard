@@ -4,12 +4,17 @@
 /* While the tour plays, the guide replaces the "read-only" note. */
 .guide { display: none; }
 .tour-live .guide { display: block; }
-/* The subtitle bar is a row of its own at the bottom of the page, centred under both panes. The graph
-   and the chat above it are the other rows, so they sit a little higher and nothing is covered. */
-body.tour-live { grid-template-rows: auto minmax(0, 1fr) auto; }
+/* The subtitle bar floats over the bottom of the page, centred. The graph's dotted grid and the chat's
+   background both run all the way down underneath it, so there is no seam; only their content
+   (the graph, the thread) stops above it. --guide-space is the bar's height plus its margins, set by
+   tour.js, so everything stays clear of it at any size. The dark-mode toggle stays in the bottom-left
+   corner of the grid, beside the bar. */
+:root { --guide-space: 0px; }
 .tour-live .composer { display: none; }
-.guide { justify-self: center; width: min(900px, calc(100% - 32px)); margin: 10px 0 14px; position: relative; z-index: 5; }
-.tour-live .tour-note { display: none !important; }
+.guide { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(900px, calc(100% - 220px)); margin: 0; z-index: 60; }
+.tour-live .graph-scroll { inset: 0 0 var(--guide-space) 0; }
+.tour-live .thread { padding-bottom: calc(var(--guide-space) + 6px); }
+.tour-live .zoom { bottom: calc(var(--guide-space) + 12px); }
 
 .guide {
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: calc(18px * var(--u));
@@ -84,6 +89,8 @@ body.tour-live { grid-template-rows: auto minmax(0, 1fr) auto; }
 .welcome .w-start.playing { cursor: default; }
 
 @media (max-width: 900px) {
+  .guide { width: calc(100% - 24px); }
+  .tour-live #theme { bottom: calc(var(--guide-space) + 12px); }
   .g-say { font-size: 13px; min-height: 6em; }
   .g-bar { flex-wrap: wrap; row-gap: 8px; }
   .g-ticks { flex: 1 1 100%; order: 2; }

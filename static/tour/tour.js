@@ -309,6 +309,8 @@
     S.active = false; S.playing = false; stopAudio(); cancelAnimationFrame(S.raf);
     replaying = false; running = false; restoreMe(); clearStage(); resetGraph(); resetStats(); $('wf').classList.remove('running');
     S.cur = null; document.body.classList.remove('tour-live'); clearSpot();
+    if (S.ro) { S.ro.disconnect(); S.ro = null; }
+    document.documentElement.style.setProperty('--guide-space', '0px'); window.dispatchEvent(new Event('resize'));
     const g = $('guide'); if (g) g.remove();
     showWelcome();
   }
@@ -332,7 +334,14 @@
           <button type="button" id="g-exit" aria-label="Exit the tour"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
       </div>`;
-    document.body.appendChild(g);   // a row of its own under both panes, so the graph and the chat sit above it
+    document.body.appendChild(g);   // floats over the bottom of the page; the graph and the chat stop above it
+    // Tell the page how much room the bar takes (its height and its margins), and let it re-fit.
+    if (S.ro) S.ro.disconnect();
+    S.ro = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--guide-space', Math.ceil(g.getBoundingClientRect().height) + 28 + 'px');
+      window.dispatchEvent(new Event('resize'));
+    });
+    S.ro.observe(g);
     $('g-play').addEventListener('click', toggle);
     $('g-prev').addEventListener('click', prev);
     $('g-next').addEventListener('click', next);
