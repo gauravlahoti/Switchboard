@@ -194,7 +194,6 @@
 
   function showBeat(i) {
     const beat = S.seq[i];
-    $('g-count').textContent = String(i + 1).padStart(2, '0') + ' of ' + String(S.seq.length).padStart(2, '0');
     $('g-title').textContent = beat.title || '';
     $('g-say').textContent = beat.text || beat.say;   // `say` is what is spoken; `text` is what is shown, when they differ
     document.querySelectorAll('#g-ticks li').forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'now' : ''; });
@@ -321,7 +320,7 @@
     const g = document.createElement('section');
     g.id = 'guide'; g.className = 'guide'; g.setAttribute('aria-label', 'Tour guide');
     g.innerHTML = `
-      <div class="g-top"><span class="g-count" id="g-count"></span><span class="g-title" id="g-title"></span><span class="g-note" id="g-note" role="status"></span></div>
+      <div class="g-top"><span class="g-title" id="g-title"></span><span class="g-note" id="g-note" role="status"></span></div>
       <p class="g-say" id="g-say" aria-live="polite"></p>
       <div class="g-bar">
         <ol class="g-ticks" id="g-ticks">${S.seq.map((b, i) => `<li data-i="${i}" title="${(b.title || '').replace(/"/g, '&quot;')}"></li>`).join('')}</ol>

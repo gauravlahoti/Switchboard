@@ -17,8 +17,7 @@ body.tour-live { grid-template-rows: auto minmax(0, 1fr) auto; }
   box-shadow: 0 calc(10px * var(--u)) calc(30px * var(--u)) calc(-18px * var(--u)) color-mix(in srgb, var(--text) 30%, transparent);
 }
 .g-top { display: flex; align-items: baseline; gap: 10px; font: 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.g-count { color: var(--jev); }
-.g-title { color: var(--text); }
+.g-title { color: var(--jev); }
 .g-note { margin-left: auto; text-transform: none; letter-spacing: 0; color: var(--hitl); }
 .g-say {
   /* One size for every step, following the window width (not the page's --u, which changes at
