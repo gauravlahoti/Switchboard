@@ -4,8 +4,11 @@
 /* While the tour plays, the guide replaces the "read-only" note. */
 .guide { display: none; }
 .tour-live .guide { display: block; }
-/* Use the pane's width. (.composer > * caps children at 780 units, so this needs more weight.) */
-.composer > .guide { width: 100%; max-width: 860px; }
+/* The subtitle bar is a row of its own at the bottom of the page, centred under both panes. The graph
+   and the chat above it are the other rows, so they sit a little higher and nothing is covered. */
+body.tour-live { grid-template-rows: auto minmax(0, 1fr) auto; }
+.tour-live .composer { display: none; }
+.guide { justify-self: center; width: min(900px, calc(100% - 32px)); margin: 10px 0 14px; position: relative; z-index: 5; }
 .tour-live .tour-note { display: none !important; }
 
 .guide {

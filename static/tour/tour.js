@@ -333,7 +333,7 @@
           <button type="button" id="g-exit" aria-label="Exit the tour"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
       </div>`;
-    document.querySelector('.composer').appendChild(g);
+    document.body.appendChild(g);   // a row of its own under both panes, so the graph and the chat sit above it
     $('g-play').addEventListener('click', toggle);
     $('g-prev').addEventListener('click', prev);
     $('g-next').addEventListener('click', next);
