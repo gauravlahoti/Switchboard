@@ -14,7 +14,6 @@ RUN uv sync --frozen --no-install-project --no-dev
 COPY app ./app
 COPY server.py public_mode.py run_models.py ./
 COPY static ./static
-COPY tour ./tour
 COPY recordings ./recordings
 
 # The image holds no secrets. The owner passphrase and the Jev key arrive as Cloud Run

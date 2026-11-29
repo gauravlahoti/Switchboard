@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -60,13 +61,6 @@ async def favicon() -> FileResponse:
 
 server.mount("/static", StaticFiles(directory=UI_PATH.parent), name="static")
 
-# The Jev tour: a self-contained, video-style explainer in ./tour (plain files, no API calls).
-# A mount, not a route, so /tour redirects to /tour/ and its relative URLs resolve.
-TOUR_DIR = Path(__file__).parent / "tour"
-if TOUR_DIR.is_dir():
-    server.mount("/tour", StaticFiles(directory=TOUR_DIR, html=True), name="tour")
-
-
 @server.on_event("startup")
 async def warm_up() -> None:
     """Locally, pay the first Vertex call's one-off cost now, not on a person.
@@ -91,6 +85,19 @@ async def profiles() -> Any:
             return JSONResponse({"detail": "profiles not exported"}, status_code=503)
         return json.loads(PROFILES_PATH.read_text(encoding="utf-8"))
     return await _live().profiles()
+
+
+RECORDINGS_DIR = Path(__file__).parent / "recordings"
+_SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
+
+
+@server.get("/api/recording/{slug}")
+async def recording(slug: str) -> FileResponse:
+    """A recorded run for the tour. The slug is checked, so this can only read recordings/*.json."""
+    path = RECORDINGS_DIR / f"{slug}.json"
+    if not _SLUG.match(slug) or slug == "profiles" or not path.is_file():
+        raise HTTPException(status_code=404, detail="no such recording")
+    return FileResponse(path, media_type="application/json")
 
 
 @server.post("/api/demo/reset")

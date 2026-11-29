@@ -237,7 +237,7 @@ def test_the_page_hides_input_and_guards_runs():
     assert ".tour-only #chips, .tour-only #form { display: none; }" in source
     assert ".tour-only .id-btn { pointer-events: none; }" in source
     assert "if (isTourOnly()) return;" in source
-    assert 'href="/tour/"' in source  # the one thing a visitor can do: play the tour
+    assert 'id="tour-start"' in source  # the one thing a visitor can do: play the tour
     assert "x-switchboard-owner" in source  # the owner unlock sends the passphrase
 
 
@@ -250,3 +250,8 @@ def test_the_owner_form_stays_hidden_unless_asked_for():
 def test_on_a_phone_the_tour_note_is_pinned_to_the_viewport():
     source = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     assert ".tour-only .composer { position: fixed;" in source
+
+
+def test_a_replayed_approval_makes_no_real_request():
+    source = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    assert "replaying && typeof url === 'string' && url.startsWith('/api/approve/')" in source

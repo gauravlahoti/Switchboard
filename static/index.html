@@ -3,16 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reflex Agentic Workflow</title>
+<title>Switchboard | Gaurav Lahoti</title>
 <link rel="icon" href="/static/brand/favicon.svg?v=2" type="image/svg+xml" sizes="any">
 <link rel="shortcut icon" href="/static/brand/favicon.svg?v=2" type="image/svg+xml">
-<meta name="application-name" content="Reflex Agentic Workflow">
-<meta name="theme-color" content="#000000">
+<meta name="application-name" content="Switchboard">
+<meta name="description" content="Switchboard is an IT service desk agent that keeps fast judgment and slow reasoning apart. Watch a recorded run, step by step.">
+<meta name="author" content="Gaurav Lahoti">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="gauravlahoti.dev">
+<meta property="og:title" content="Switchboard | Gaurav Lahoti">
+<meta property="og:description" content="An IT service desk agent that keeps fast judgment (Jev) and slow reasoning (Gemini) apart. Watch a recorded run, step by step.">
+<meta property="og:url" content="https://switchboard.gauravlahoti.dev/">
+<meta name="theme-color" content="#f5f6f5">
+<link rel="stylesheet" href="/static/tour/tour.css?v=6">
 <script>
 (function () {
-  var t = null;
+  // Light is the default, for visitors and for every recording. A saved choice, or ?theme=dark, still wins.
+  var t = null, q = null;
   try { t = localStorage.getItem('theme'); } catch (e) {}
-  document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+  try { q = new URLSearchParams(location.search).get('theme'); } catch (e) {}
+  document.documentElement.dataset.theme = (q === 'dark' || q === 'light') ? q : (t === 'dark' ? 'dark' : 'light');
 })();
 </script>
 <style>
@@ -72,7 +82,10 @@ header { display: flex; align-items: center; gap: calc(14px * var(--u)); padding
 .brand { display: flex; align-items: center; gap: calc(12px * var(--u)); color: inherit; text-decoration: none; }
 .brand .mark { width: calc(32px * var(--u)); height: calc(32px * var(--u)); flex: none; color: var(--text); overflow: visible; }
 .brand b { display: block; font: 700 max(10px, calc(17px * var(--u)))/1.2 var(--sans); letter-spacing: -.02em; }
-.brand small { color: var(--jev); font: max(10px, calc(12px * var(--u))) var(--mono); letter-spacing: .02em; }
+.brand small { color: var(--muted); font: max(10px, calc(12px * var(--u))) var(--mono); letter-spacing: .02em; white-space: nowrap; transition: color .15s; }
+.brand small .dev { color: var(--jev); }
+.brand:is(:hover, :focus-visible) small { color: var(--text); }
+.brand:focus-visible { outline: 2px solid var(--jev); outline-offset: 3px; border-radius: 6px; }
 .tagline { flex: 0 1 calc(430px * var(--u)); min-width: 0; padding-left: calc(16px * var(--u)); border-left: 1px solid var(--line); font-size: max(10px, calc(12px * var(--u))); line-height: 1.4; color: var(--muted); }
 .tagline b { color: var(--text); font-weight: 600; }
 .metrics { margin-left: auto; display: flex; flex: 0 1 auto; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: calc(12px * var(--u)); overflow: hidden; }
@@ -340,7 +353,7 @@ main { display: grid; grid-template-columns: var(--gw, min(52%, calc(820px * var
 .tour-note { display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: calc(14px * var(--u)); padding: calc(12px * var(--u)) calc(14px * var(--u)) calc(12px * var(--u)) calc(18px * var(--u)); background: var(--surface); border: 1px solid var(--line); border-radius: calc(16px * var(--u)); }
 .tour-note p { flex: 1 1 calc(300px * var(--u)); margin: 0; color: var(--muted); font-size: max(11px, calc(13.5px * var(--u))); line-height: 1.5; }
 .tour-note p b { color: var(--text); font-weight: 600; }
-.tour-play { flex: none; font: inherit; font-weight: 600; font-size: max(11px, calc(13.5px * var(--u))); text-decoration: none; padding: calc(9px * var(--u)) calc(18px * var(--u)); border-radius: calc(12px * var(--u)); background: var(--brand); color: var(--on-brand); transition: opacity .15s; }
+.tour-play { flex: none; cursor: pointer; border: 0; font: inherit; font-weight: 600; font-size: max(11px, calc(13.5px * var(--u))); text-decoration: none; padding: calc(9px * var(--u)) calc(18px * var(--u)); border-radius: calc(12px * var(--u)); background: var(--brand); color: var(--on-brand); transition: opacity .15s; }
 .tour-play:hover { opacity: .9; }
 .tour-play:focus-visible { outline: 2px solid var(--jev); outline-offset: 2px; }
 .owner-form { flex: 1 1 100%; display: flex; align-items: center; gap: calc(8px * var(--u)); }
@@ -410,7 +423,6 @@ main { display: grid; grid-template-columns: var(--gw, min(52%, calc(820px * var
   .id-btn { padding: 0 calc(8px * var(--u)) 0 calc(6px * var(--u)); }
   .metric small { display: none; }
   .metric { padding: calc(4px * var(--u)) calc(10px * var(--u)); }
-  .brand small { display: none; }
   .user div { max-width: 94%; }
   .fact { font-size: max(10px, calc(12px * var(--u))); }
   .row { padding-left: calc(12px * var(--u)); }
@@ -494,7 +506,6 @@ header { padding: 5px 14px; }
 body { position: fixed; inset: 0; overscroll-behavior: none; }
 header { flex-wrap: wrap; row-gap: 4px; }
 @media (max-width: 1340px) { .id-t small { display: none; } }
-@media (max-width: 1260px) { .brand small { display: none; } }
 @media (max-width: 1180px) { .metric small { display: none; } .metric { grid-template-areas: "l v"; grid-template-columns: auto auto; } }
 @media (max-width: 1000px) { .product { display: none; } }
 /* fixed-size metric slots: filling in values never changes the lane's size */
@@ -505,7 +516,6 @@ header { flex-wrap: wrap; row-gap: 4px; }
 .metric small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* the header sheds detail by width so a fixed-size lane always fits */
 @media (max-width: 1880px) { .tagline { display: none; } }
-@media (max-width: 1560px) { .brand small { display: none; } }
 @media (max-width: 1440px) { .id-t small { display: none; } }
 @media (max-width: 1380px) {
   .metric { grid-template-areas: "l v"; grid-template-columns: auto 50px; }
@@ -571,9 +581,9 @@ header { flex-wrap: wrap; row-gap: 4px; }
 <header>
   <a class="brand" href="https://gauravlahoti.dev" target="_blank" rel="noopener" aria-label="gauravlahoti.dev">
     <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 12 V48 H48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="12" r="5.5" fill="var(--bg)" stroke="currentColor" stroke-width="4"/><circle cx="48" cy="48" r="5.5" fill="var(--bg)" stroke="currentColor" stroke-width="4"/><circle cx="18" cy="48" r="12" fill="var(--jev)" opacity=".22"/><circle cx="18" cy="48" r="7" fill="var(--jev)"/></svg>
-    <small>gauravlahoti.dev</small>
+    <small>gauravlahoti<span class="dev">.dev</span></small>
   </a>
-  <span class="product">Reflex Agentic Workflow</span>
+  <span class="product">Switchboard</span>
   <p class="tagline"><b>Self-service IT triage.</b> Jev reads the request, Gemini resolves it.</p>
   <div class="metrics" role="list" aria-label="Run metrics">
     <div class="metric" role="listitem" title="Jev: instant judgments with probabilities (System 1)"><span class="m-l"><img class="mk jev" src="/static/brand/jev-logo.png" alt="" width="14" height="14">Jev &middot; System 1</span><output id="s-s1">-</output><small id="s-s1n">0 calls</small></div>
@@ -634,7 +644,7 @@ header { flex-wrap: wrap; row-gap: 4px; }
       </form>
       <div class="tour-note" id="tour-note">
         <p><b>This is a read-only tour.</b> Nothing can be typed here. Play the tour to watch Switchboard handle real requests, one decision at a time.</p>
-        <a class="tour-play" href="/tour/">Play the tour</a>
+        <button type="button" class="tour-play" id="tour-start">Play the tour</button>
         <form class="owner-form" id="owner-form" hidden>
           <input id="owner-input" type="password" autocomplete="off" placeholder="Owner passphrase" aria-label="Owner passphrase">
           <button type="submit">Unlock</button>
@@ -651,6 +661,10 @@ header { flex-wrap: wrap; row-gap: 4px; }
 const ownerKey = () => { try { return sessionStorage.getItem('sbOwner') || ''; } catch { return ''; } };
 const _fetch = window.fetch.bind(window);
 window.fetch = (url, opts = {}) => {
+  // A replayed run makes no real calls: its "Approve" click is part of the recording, not a request.
+  if (typeof replaying !== 'undefined' && replaying && typeof url === 'string' && url.startsWith('/api/approve/')) {
+    return Promise.resolve(new Response('{"status":"replay"}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+  }
   const key = ownerKey();
   if (key && typeof url === 'string' && url.startsWith('/api/')) opts = { ...opts, headers: { ...(opts.headers || {}), 'x-switchboard-owner': key } };
   return _fetch(url, opts);
@@ -997,7 +1011,7 @@ const svgIcon = k => `<svg viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg>`;
 
 const KVAR = { det: 'var(--det)', jev: 'var(--jev)', llm: 'var(--llm)', sec: 'var(--sec)', hitl: 'var(--hitl)' };
 const MODE_LABEL = { rule: 'Fixed rule', fast: 'System 1', deep: 'System 2', human: 'Human review' };
-const stepOf = id => NODES.find(n => n.id === id) || { name: 'Reflex', k: 'jev', ic: 'chat' };
+const stepOf = id => NODES.find(n => n.id === id) || { name: 'Switchboard', k: 'jev', ic: 'chat' };
 function openStep(n) {
   const el = document.createElement('div'); el.className = 'agent'; el.style.setProperty('--k', KVAR[n.k] || KVAR.jev);
   el.innerHTML = `<div class="avatar step" aria-hidden="true">${n.logo ? `<img class="${n.inset ? 'pad' : ''}" src="${n.logo}" alt="">` : svgIcon(n.ic)}</div><div><div class="who"><span>${esc(n.name)}</span><small>${[MODE_LABEL[n.mode] && (MODE_LABEL[n.mode] + (n.mode === 'deep' && turn.plan ? ' \u00b7 ' + turn.plan.model : '')), clock()].filter(Boolean).join(' \u00b7 ')}</small><span class="tmchip" hidden></span><span class="ttchip" hidden></span></div><div class="msgs"></div></div>`;
@@ -1327,6 +1341,101 @@ function approvalDone(ev) {
 
 /* ---------- run ---------- */
 function finish() { restoreMe(); running = false; $('send').disabled = false; $('wf').classList.remove('running'); if (es) es.close(); es = null; }
+/* One event from a run, live or recorded. The console is a pure function of these. */
+let replaying = false;
+function onEvent(ev) {
+  if (ev.type === 'node_start') {
+    turn.m.starts[ev.node] = ev.t || 0;
+    activate(ev.node);
+    if (ev.node !== 'n-intake') openStep(stepOf(ev.node));
+    if (ev.node === 'n-handle') showPlan(false);
+    if (ev.node === 'n-reply') showPlan(false);
+  } else if (ev.type === 'node_done') {
+    turn.m.ends[ev.node] = ev.t || 0; doneMs[ev.node] = ev.ms; setNode(ev.node, 'done'); setTiming(ev.node, ev.ms); stepTime(ev.node, ev.ms);
+    renderBuckets();
+  } else if (ev.type === 'usage') {
+    trackUsage(ev);
+    const u = usage[ev.bucket]; if (u) { u.calls += ev.calls || 0; u.cost += ev.cost_usd || 0; u.tokens += (ev.input_tokens || 0) + (ev.output_tokens || 0); if (ev.cost_usd == null) u.unpriced = true; if (ev.model) u.models.add(ev.model); renderBuckets(); }
+  } else if (ev.type === 'guard') {
+    const g = ev.data, top = Math.max(g.scores.prompt_injection, g.scores.jailbreak);
+    surface(guardSurface(g, doneMs['n-guard']));
+    if (turn.typing) turn.typing.remove();
+    $(GUARD_LABEL[g.verdict])?.setAttribute('class', 'elabel on');
+    setReadout('n-guard', g.verdict === 'decline' ? 'not an IT matter' : pct(top) + '% top risk');
+  } else if (ev.type === 'understand') {
+    const u = ev.data;
+    surface(understandSurface(u));
+    if (turn.typing) turn.typing.remove();
+    $(UND_LABEL[u.path])?.setAttribute('class', 'elabel on');
+    setReadout('n-understand', `${CAT[u.category.value]} \u00b7 ${IMPACT[u.impact].word}`);
+    turn.plan = u.plan || null;
+    if (u.path === 'reply' && u.plan) setReadout('n-reply', u.plan.model);
+    if (u.path === 'specialist') setReadout('n-hold', 'security matter');
+  } else if (ev.type === 'plan') {
+    const p = ev.data; turn.plan = p;
+    surface(planSurface(p));
+    if (turn.typing) turn.typing.remove();
+    setReadout('n-plan', p.model);
+    setReadout('n-handle', p.model);
+  } else if (ev.type === 'token') {
+    streamText(ev.text);
+  } else if (ev.type === 'ttft') {
+    turn.m.ttft[ev.node] = { ms: ev.ms, at: ev.t || 0 };
+    const chip = turn.tt[ev.node]; if (chip) { chip.textContent = 'first token ' + fmt(ev.ms); chip.hidden = false; }
+  } else if (ev.type === 'answer_reset') {
+    unstream();
+  } else if (ev.type === 'safety') {
+    const card = surface(safetySurface(ev)); turn.apv[ev.id] = card;
+    const g0 = (turn.m.gate && turn.m.gate.from) || ev.t || 0, took = Math.max(1, (ev.t || 0) - g0);
+    if (ev.outcome === 'approve') {
+      turn.m.pend = { id: ev.id, from: ev.t || 0 };
+      const aps = ev.approvers || []; gateHold(aps.length ? aps.map(a => firstName(a.label)).join(' or ') : 'no approver');
+    } else gateClose(ev.outcome === 'auto' ? 'low risk, runs' : 'refused', took);
+  } else if (ev.type === 'approval_result') {
+    const p = turn.m.pend; turn.m.waits.push({ from: p ? p.from : (ev.t || 0) - ev.waited_ms, to: ev.t || 0, ms: ev.waited_ms });
+    approvalDone(ev); restoreMe();
+    const by = ev.by ? firstName(ev.by.label) : '';
+    gateClose({ approved: 'approved by ' + by, declined: 'declined by ' + by, timeout: 'no answer, declined', unreachable: 'no approver' }[ev.decision] || ev.decision,
+      Math.max(1, (ev.t || 0) - ((turn.m.gate && turn.m.gate.from) || 0)));
+  } else if (ev.type === 'style') {
+    addAct('skill', `Applied skill <code>${esc(ev.name)}</code> <span class="sum">format and tone, always on</span>`);
+  } else if (ev.type === 'identity') {
+    setReadout('n-intake', `${ev.label} \u00b7 ${ev.tools.length} tools`);
+  } else if (ev.type === 'skill') {
+    addAct('skill', `Loaded skill <code>${esc(ev.name)}</code>${ev.resource ? ' \u00b7 ' + esc(ev.resource) : ''}`);
+  } else if (ev.type === 'tool_call') {
+    turn.pending.push(addAct('run', `<code>${esc(ev.name)}</code>(${esc(argText(ev.args))})`));
+    if (WRITE_TOOLS.includes(ev.name)) { turn.m.gate = { from: ev.t || 0 }; gateOpen(); }
+    turn.m.pairs.push({ name: ev.name, from: ev.t || 0, to: null });
+  } else if (ev.type === 'tool_result') {
+    const pair = turn.m.pairs.find(x => x.name === ev.name && x.to == null); if (pair) pair.to = ev.t || 0;
+    const row = turn.pending.shift() || addAct('', '');
+    row.className = 'act-row ' + (ev.status === 'ok' ? '' : 'err');
+    row.children[1].innerHTML = `<code>${esc(ev.name)}</code> <span class="sum">${esc(ev.summary)}</span>`;
+    row.children[2].textContent = ev.ms != null ? fmt(ev.ms) : '';
+  } else if (ev.type === 'triage') {
+    const c = ev.data.raw_jev?.category;
+    if (c) setReadout('n-jev-triage', `${CATEGORY[c.choice] || c.choice} ${pct(c.probabilities[c.choice])}%`);
+    showTriage(ev.data);
+    if (ev.data.tool_choice) stat('s-tool', ev.data.tool_choice, 'mono');
+  } else if (ev.type === 'route') {
+    route = ev.route;
+    stat('s-route', ROUTES[ev.route]?.title || ev.route, ROUTES[ev.route]?.cls);
+    $(ROUTE_LABEL[ev.route])?.setAttribute('class', 'elabel on');
+    setReadout('n-policy', ev.route);
+    showDecisions(ev.route);
+  } else if (ev.type === 'complete') {
+    if (prev) setNode(prev, 'done');
+    stat('s-total', (((replaying && ev.t != null) ? ev.t : Date.now() - t0) / 1000).toFixed(1) + ' s');
+    renderBuckets(true);
+    showReply(ev.reply, false, turn.streamed);
+    runSummary(ev.t || (Date.now() - t0));
+    finish();
+  } else if (ev.type === 'error') {
+    showReply(ev.message, true); finish();
+  }
+}
+
 async function runLive(text) {
   if (isTourOnly()) return; // a hosted tour starts no runs, even if the composer were reached
   if (running) return;
@@ -1341,100 +1450,7 @@ async function runLive(text) {
     if (my !== runToken) return;
     turn.runId = run_id;
     es = new EventSource('/api/stream/' + run_id);
-    es.onmessage = e => {
-      if (my !== runToken) return;
-      const ev = JSON.parse(e.data);
-      if (ev.type === 'node_start') {
-        turn.m.starts[ev.node] = ev.t || 0;
-        activate(ev.node);
-        if (ev.node !== 'n-intake') openStep(stepOf(ev.node));
-        if (ev.node === 'n-handle') showPlan(false);
-        if (ev.node === 'n-reply') showPlan(false);
-      } else if (ev.type === 'node_done') {
-        turn.m.ends[ev.node] = ev.t || 0; doneMs[ev.node] = ev.ms; setNode(ev.node, 'done'); setTiming(ev.node, ev.ms); stepTime(ev.node, ev.ms);
-        renderBuckets();
-      } else if (ev.type === 'usage') {
-        trackUsage(ev);
-        const u = usage[ev.bucket]; if (u) { u.calls += ev.calls || 0; u.cost += ev.cost_usd || 0; u.tokens += (ev.input_tokens || 0) + (ev.output_tokens || 0); if (ev.cost_usd == null) u.unpriced = true; if (ev.model) u.models.add(ev.model); renderBuckets(); }
-      } else if (ev.type === 'guard') {
-        const g = ev.data, top = Math.max(g.scores.prompt_injection, g.scores.jailbreak);
-        surface(guardSurface(g, doneMs['n-guard']));
-        if (turn.typing) turn.typing.remove();
-        $(GUARD_LABEL[g.verdict])?.setAttribute('class', 'elabel on');
-        setReadout('n-guard', g.verdict === 'decline' ? 'not an IT matter' : pct(top) + '% top risk');
-      } else if (ev.type === 'understand') {
-        const u = ev.data;
-        surface(understandSurface(u));
-        if (turn.typing) turn.typing.remove();
-        $(UND_LABEL[u.path])?.setAttribute('class', 'elabel on');
-        setReadout('n-understand', `${CAT[u.category.value]} \u00b7 ${IMPACT[u.impact].word}`);
-        turn.plan = u.plan || null;
-        if (u.path === 'reply' && u.plan) setReadout('n-reply', u.plan.model);
-        if (u.path === 'specialist') setReadout('n-hold', 'security matter');
-      } else if (ev.type === 'plan') {
-        const p = ev.data; turn.plan = p;
-        surface(planSurface(p));
-        if (turn.typing) turn.typing.remove();
-        setReadout('n-plan', p.model);
-        setReadout('n-handle', p.model);
-      } else if (ev.type === 'token') {
-        streamText(ev.text);
-      } else if (ev.type === 'ttft') {
-        turn.m.ttft[ev.node] = { ms: ev.ms, at: ev.t || 0 };
-        const chip = turn.tt[ev.node]; if (chip) { chip.textContent = 'first token ' + fmt(ev.ms); chip.hidden = false; }
-      } else if (ev.type === 'answer_reset') {
-        unstream();
-      } else if (ev.type === 'safety') {
-        const card = surface(safetySurface(ev)); turn.apv[ev.id] = card;
-        const g0 = (turn.m.gate && turn.m.gate.from) || ev.t || 0, took = Math.max(1, (ev.t || 0) - g0);
-        if (ev.outcome === 'approve') {
-          turn.m.pend = { id: ev.id, from: ev.t || 0 };
-          const aps = ev.approvers || []; gateHold(aps.length ? aps.map(a => firstName(a.label)).join(' or ') : 'no approver');
-        } else gateClose(ev.outcome === 'auto' ? 'low risk, runs' : 'refused', took);
-      } else if (ev.type === 'approval_result') {
-        const p = turn.m.pend; turn.m.waits.push({ from: p ? p.from : (ev.t || 0) - ev.waited_ms, to: ev.t || 0, ms: ev.waited_ms });
-        approvalDone(ev); restoreMe();
-        const by = ev.by ? firstName(ev.by.label) : '';
-        gateClose({ approved: 'approved by ' + by, declined: 'declined by ' + by, timeout: 'no answer, declined', unreachable: 'no approver' }[ev.decision] || ev.decision,
-          Math.max(1, (ev.t || 0) - ((turn.m.gate && turn.m.gate.from) || 0)));
-      } else if (ev.type === 'style') {
-        addAct('skill', `Applied skill <code>${esc(ev.name)}</code> <span class="sum">format and tone, always on</span>`);
-      } else if (ev.type === 'identity') {
-        setReadout('n-intake', `${ev.label} \u00b7 ${ev.tools.length} tools`);
-      } else if (ev.type === 'skill') {
-        addAct('skill', `Loaded skill <code>${esc(ev.name)}</code>${ev.resource ? ' \u00b7 ' + esc(ev.resource) : ''}`);
-      } else if (ev.type === 'tool_call') {
-        turn.pending.push(addAct('run', `<code>${esc(ev.name)}</code>(${esc(argText(ev.args))})`));
-        if (WRITE_TOOLS.includes(ev.name)) { turn.m.gate = { from: ev.t || 0 }; gateOpen(); }
-        turn.m.pairs.push({ name: ev.name, from: ev.t || 0, to: null });
-      } else if (ev.type === 'tool_result') {
-        const pair = turn.m.pairs.find(x => x.name === ev.name && x.to == null); if (pair) pair.to = ev.t || 0;
-        const row = turn.pending.shift() || addAct('', '');
-        row.className = 'act-row ' + (ev.status === 'ok' ? '' : 'err');
-        row.children[1].innerHTML = `<code>${esc(ev.name)}</code> <span class="sum">${esc(ev.summary)}</span>`;
-        row.children[2].textContent = ev.ms != null ? fmt(ev.ms) : '';
-      } else if (ev.type === 'triage') {
-        const c = ev.data.raw_jev?.category;
-        if (c) setReadout('n-jev-triage', `${CATEGORY[c.choice] || c.choice} ${pct(c.probabilities[c.choice])}%`);
-        showTriage(ev.data);
-        if (ev.data.tool_choice) stat('s-tool', ev.data.tool_choice, 'mono');
-      } else if (ev.type === 'route') {
-        route = ev.route;
-        stat('s-route', ROUTES[ev.route]?.title || ev.route, ROUTES[ev.route]?.cls);
-        $(ROUTE_LABEL[ev.route])?.setAttribute('class', 'elabel on');
-        setReadout('n-policy', ev.route);
-        showDecisions(ev.route);
-      } else if (ev.type === 'complete') {
-        if (prev) setNode(prev, 'done');
-        stat('s-total', ((Date.now() - t0) / 1000).toFixed(1) + ' s');
-        renderBuckets(true);
-        showReply(ev.reply, false, turn.streamed);
-        runSummary(ev.t || (Date.now() - t0));
-        finish();
-      } else if (ev.type === 'error') {
-        showReply(ev.message, true); finish();
-      }
-    };
+    es.onmessage = e => { if (my !== runToken) return; onEvent(JSON.parse(e.data)); };
     es.onerror = () => { if (running) { showReply('Connection lost. Is the server running?', true); finish(); } };
   } catch (err) {
     showReply(err.message, true); finish();
@@ -1569,5 +1585,6 @@ $('owner-form').addEventListener('submit', async e => {
 });
 initMode().then(showOwnerForm);
 </script>
+<script src="/static/tour/tour.js?v=7"></script>
 </body>
 </html>

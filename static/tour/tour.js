@@ -1,0 +1,380 @@
+/* The Switchboard tour: a recorded run, replayed through the console itself.
+ *
+ * Nothing here is drawn separately. The page is a pure function of run events (see onEvent in
+ * index.html), so the tour feeds it the events of a REAL recorded run and the workflow graph
+ * lights up exactly as it did live. A guide explains each step as it happens.
+ *
+ * Pieces
+ *   - recordings/<slug>.json   real runs, each event stamped with t (ms since the run began)
+ *   - static/tour/tour.json    the beats: what to say, and which event ends each beat
+ *   - one virtual clock        releases recorded events in order; pauses with the tour
+ *   - the narrator             a clip per beat if present (static/tour/audio), else a timer
+ *
+ * A beat plays the run forward to its `until` event while the narration plays, then holds
+ * until the narration is done. Fast steps are slowed so each is seen, and a long wait for a
+ * model is skipped with a visible note that says how long it was. Recorded numbers are never
+ * changed: the timings on screen are the real ones from the recording.
+ */
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  // ?pace=5 plays the narration timer five times faster. For checking the tour, not for visitors.
+  const PACE = Math.max(1, Number(new URLSearchParams(location.search).get('pace')) || 1);
+  const WORDS_PER_SECOND = 2.6;     // silent beats: how long a caption stays up
+  const MIN_BEAT_MS = 2200;
+  const SLOWEST = 0.12;             // never slow a fast step below this share of real time
+  const FILL = 0.7;                 // a beat's events spread over this share of its narration
+  const IDLE_SKIP_AFTER_MS = 2500;  // a wait this long with nothing happening is skipped
+  const IDLE_KEEP_MS = 1200;        // ...down to this much, so the wait is still felt
+  const APPROVAL_CLICK_GAP_MS = 900;
+
+  let tour = null;
+  const recs = {};
+  let manifest = {};
+  let muted = false;
+  try { muted = localStorage.getItem('sbTourMuted') === '1'; } catch { /* storage can be blocked */ }
+
+  const S = {
+    active: false, playing: false, beat: -1,
+    cut: 'highlight', seq: [],   // which cut is playing, and its beats in order
+    cur: null,                 // { slug, rec, idx, vt }
+    target: -1, speed: 1, blocked: 0,
+    narr: null, audio: null, hold: false, finished: false,
+    last: 0, raf: 0, note: '', noteUntil: 0,
+  };
+
+  // ---------------------------------------------------------------- loading
+
+  async function getJson(url, optional) {
+    const res = await fetch(url);
+    if (!res.ok) { if (optional) return null; throw new Error(url + ' ' + res.status); }
+    return res.json();
+  }
+
+  async function load() {
+    if (tour) return;
+    tour = await getJson('/static/tour/tour.json');
+    manifest = (await getJson('/static/tour/audio/manifest.json', true)) || {};
+    const slugs = [...new Set(tour.beats.map(b => b.run).filter(Boolean))];
+    await Promise.all(slugs.map(async s => { recs[s] = await getJson('/api/recording/' + s); }));
+  }
+
+  // ---------------------------------------------------------------- cues
+
+  /** Index in rec.events of the event a cue names. "start" is -1 (before anything), "end" the last. */
+  function cueIndex(rec, cue) {
+    if (!cue || cue === 'start') return -1;
+    if (cue === 'end') return rec.events.length - 1;
+    const [spec, nth] = cue.split('#');
+    const [type, node] = spec.split(':');
+    let want = Number(nth || 1);
+    for (let i = 0; i < rec.events.length; i++) {
+      const e = rec.events[i];
+      if (e.type === type && (!node || e.node === node || e.name === node)) { if (--want === 0) return i; }
+    }
+    return rec.events.length - 1; // a cue that never fired: play to the end rather than hang
+  }
+
+  // ---------------------------------------------------------------- replaying a run
+
+  function clearStage() {
+    thread.innerHTML = '';
+  }
+
+  function beginRun(slug) {
+    const rec = recs[slug];
+    if (es) { es.close(); es = null; }
+    replaying = true; runToken++; running = true;
+    restoreMe(); clearStage();
+    me = rec.profile; renderMe(); renderMenu();
+    resetGraph(); resetStats();
+    turn = newTurn(rec.text); t0 = Date.now(); tJev = 0; jevMs = 0; turn.runId = 'replay-' + slug;
+    S.cur = { slug, rec, idx: 0, vt: 0 };
+  }
+
+  function stageApproval(ev) {
+    // The recorded click, shown as it was made: switch to the approver, then approve or decline.
+    const card = turn && turn.apv && turn.apv[ev.id], row = card && card.querySelector('.apv-row');
+    S.blocked++;
+    const done = () => { S.blocked--; };
+    if (!row) return done();
+    const sw = row.querySelector('.apv-btn[data-act="switch"]');
+    if (sw) sw.click();
+    setTimeout(() => {
+      const yes = document.querySelector(`.apv-row[data-id="${ev.id}"] .apv-btn[data-act="decide"][data-a="${ev.approve ? 1 : 0}"]`);
+      if (yes) yes.click();
+      setTimeout(done, 300);
+    }, APPROVAL_CLICK_GAP_MS);
+  }
+
+  function dispatch(ev, instant) {
+    if (ev.type === 'approval_input') { if (!instant) stageApproval(ev); return; }
+    if (ev.type === 'approval_refused') return;
+    onEvent(ev);
+  }
+
+  /** Apply every event up to and including index `upto` at once (used to jump between beats). */
+  function fastForward(upto) {
+    const c = S.cur;
+    while (c.idx <= upto && c.idx < c.rec.events.length) { const e = c.rec.events[c.idx++]; c.vt = e.t; dispatch(e, true); }
+  }
+
+  // ---------------------------------------------------------------- the narrator
+
+  function wordsOf(text) { return text.trim().split(/\s+/).length; }
+
+  function narrate(beat) {
+    stopAudio();
+    const ms = Math.max(MIN_BEAT_MS, (wordsOf(beat.say) / WORDS_PER_SECOND) * 1000 + 400) / PACE;
+    const clip = manifest[beat.id];
+    S.narr = { ms, left: ms, clip: !!clip, done: false };
+    if (clip && !muted) {
+      const a = new Audio(`/static/tour/audio/${beat.id}.mp3?v=${clip.v || 1}`);
+      S.audio = a;
+      S.narr.ms = S.narr.left = ((clip.seconds || ms / 1000) * 1000) + 250;
+      a.addEventListener('ended', () => { if (S.audio === a) S.narr.done = true; });
+      a.addEventListener('error', () => { if (S.audio === a) { S.audio = null; } }); // fall back to the timer
+      if (S.playing) a.play().catch(() => { S.audio = null; });
+    }
+  }
+
+  function stopAudio() { if (S.audio) { S.audio.pause(); S.audio = null; } }
+
+  // ---------------------------------------------------------------- beats
+
+  // ---------------------------------------------------------------- the highlight
+  // One thin ring round whatever is being explained: the graph node, and the Jev, Gemini or cost
+  // tile when the step is about time or money. No dimming, no glow. Drawn as HTML over the page so
+  // it looks the same in every browser (Safari draws no CSS filters on SVG), and followed every
+  // frame, so it keeps up when a node is dragged, the graph is zoomed or the page scrolls.
+  const PAD = 6;
+  const rings = []; let slots = [];
+  S.spotIds = null;
+
+  function spot(ids) { S.spotIds = ids ? [].concat(ids) : null; }
+
+  function targets() {
+    const out = [];
+    (S.spotIds || []).forEach(id => {
+      const el = $(id); if (!el) return;
+      out.push(el.tagName === 'OUTPUT' ? (el.closest('.metric') || el) : el); // a tile is found by its number
+    });
+    return out.filter(e => e && e.isConnected);
+  }
+
+  function drawSpot(dt) {
+    const els = S.active ? targets() : [];
+    const want = els.map(e => {
+      const r = e.getBoundingClientRect();
+      return { x: r.left - PAD, y: r.top - PAD, w: r.width + PAD * 2, h: r.height + PAD * 2 };
+    });
+    // Ease toward the target so the ring glides from one step to the next.
+    const k = 1 - Math.exp(-Math.min(dt, 100) / 90);
+    slots = want.map((w, i) => {
+      const c = slots[i] || slots[0] || w;
+      return { x: c.x + (w.x - c.x) * k, y: c.y + (w.y - c.y) * k, w: c.w + (w.w - c.w) * k, h: c.h + (w.h - c.h) * k };
+    });
+    while (rings.length < slots.length) { const d = document.createElement('div'); d.className = 'tour-ring'; document.body.appendChild(d); rings.push(d); }
+    rings.forEach((d, i) => {
+      const c = slots[i]; d.hidden = !c; if (!c) return;
+      d.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px`;
+    });
+  }
+
+  function clearSpot() { S.spotIds = null; slots = []; rings.forEach(d => { d.hidden = true; }); }
+
+  function showBeat(i) {
+    const beat = S.seq[i];
+    $('g-count').textContent = String(i + 1).padStart(2, '0') + ' of ' + String(S.seq.length).padStart(2, '0');
+    $('g-title').textContent = beat.title || '';
+    $('g-say').textContent = beat.say;
+    document.querySelectorAll('#g-ticks li').forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'now' : ''; });
+    spot(beat.spot || null);
+  }
+
+  /** Make the stage look as it should at the START of beat i, then begin it. */
+  function gotoBeat(i, opts = {}) {
+    if (i < 0) i = 0;
+    if (i >= S.seq.length) return finish();
+    const beat = S.seq[i], prevSame = [];
+    for (let k = 0; k < i; k++) if (S.seq[k].run === beat.run && beat.run) prevSame.push(k);
+    S.finished = false; $('guide').classList.remove('g-done');
+    S.beat = i;
+    if (beat.run) {
+      const sameRunAsNow = S.cur && S.cur.slug === beat.run && opts.sequential;
+      if (!sameRunAsNow) {
+        beginRun(beat.run);
+        // Jump to where the previous beat of this run left off.
+        if (prevSame.length) fastForward(cueIndex(S.cur.rec, S.seq[prevSame[prevSame.length - 1]].until));
+      }
+      S.target = cueIndex(S.cur.rec, beat.until);
+      const windowMs = S.target >= S.cur.idx ? S.cur.rec.events[S.target].t - S.cur.vt : 0;
+      narrate(beat);
+      // Slow a fast step so it is seen; leave a long one at real speed (idle waits are skipped below).
+      S.speed = windowMs > 0 ? Math.min(1, Math.max(SLOWEST, windowMs / (S.narr.ms * FILL))) : 1;
+    } else {
+      if (!opts.sequential || S.cur) { replaying = false; running = false; clearStage(); resetGraph(); $('wf').classList.remove('running'); S.cur = null; }
+      S.target = -1; S.speed = 1; narrate(beat);
+    }
+    showBeat(i);
+    S.hold = false;
+    if (S.playing && S.audio) S.audio.play().catch(() => { S.audio = null; });
+  }
+
+  function finish() {
+    S.finished = true; S.playing = false; stopAudio();
+    $('g-title').textContent = 'That is the whole run';
+    $('g-say').textContent = tour.outro || 'That is Switchboard.';
+    $('guide').classList.add('g-done'); setPlayLabel(); spot(null);
+  }
+
+  // ---------------------------------------------------------------- the clock
+
+  function tick(now) {
+    S.raf = requestAnimationFrame(tick);
+    const dt = Math.min(100, now - S.last); S.last = now;
+    drawSpot(dt);
+    if (!S.active || !S.playing || S.finished) return;
+    if (S.note && now > S.noteUntil) { S.note = ''; $('g-note').textContent = ''; }
+    const c = S.cur;
+
+    // The narration timer runs on its own (a clip ends by itself).
+    if (S.narr && !S.narr.done && !S.audio) { S.narr.left -= dt; if (S.narr.left <= 0) S.narr.done = true; }
+    if (S.audio && S.audio.ended) S.narr.done = true;
+
+    let reached = true;
+    if (c && S.target >= c.idx) {
+      reached = false;
+      if (!S.blocked) {
+        // A long wait with nothing in it is skipped, and the page says so.
+        const next = c.rec.events[c.idx];
+        if (next.t - c.vt > IDLE_SKIP_AFTER_MS) {
+          const skipped = next.t - c.vt - IDLE_KEEP_MS;
+          c.vt += skipped; flash(`Skipped ${(skipped / 1000).toFixed(0)} s of model time`);
+        }
+        c.vt += dt * S.speed;
+        while (c.idx <= S.target && c.rec.events[c.idx].t <= c.vt && !S.blocked) {
+          dispatch(c.rec.events[c.idx++], false);
+        }
+        reached = c.idx > S.target;
+      }
+    }
+    if (reached && S.narr && S.narr.done && !S.blocked) {
+      if (S.beat >= S.seq.length - 1) finish(); else gotoBeat(S.beat + 1, { sequential: true });
+    }
+  }
+
+  function flash(text) { S.note = text; S.noteUntil = performance.now() + 3200; $('g-note').textContent = text; }
+
+  // ---------------------------------------------------------------- controls
+
+  function setPlayLabel() {
+    const b = $('g-play');
+    b.setAttribute('aria-label', S.finished ? 'Replay the tour' : S.playing ? 'Pause' : 'Play');
+    b.dataset.state = S.finished ? 'replay' : S.playing ? 'pause' : 'play';
+  }
+
+  function play() { if (S.finished) return restart(); S.playing = true; if (S.audio) S.audio.play().catch(() => {}); setPlayLabel(); }
+  function pause() { S.playing = false; if (S.audio) S.audio.pause(); setPlayLabel(); }
+  function toggle() { S.playing ? pause() : play(); }
+  function restart() { S.finished = false; S.playing = true; setPlayLabel(); gotoBeat(0); }
+  function prev() { S.playing = true; setPlayLabel(); gotoBeat(Math.max(0, S.beat - (S.narr && S.narr.left < S.narr.ms - 1500 ? 0 : 1))); }
+  function next() { S.playing = true; setPlayLabel(); if (S.beat >= S.seq.length - 1) finish(); else gotoBeat(S.beat + 1); }
+
+  function setMuted(m) {
+    muted = m; try { localStorage.setItem('sbTourMuted', m ? '1' : '0'); } catch { /* ignore */ }
+    $('g-mute').setAttribute('aria-pressed', String(m)); $('g-mute').dataset.on = m ? '0' : '1';
+    if (m) stopAudio();
+  }
+
+  async function start(cut) {
+    if (S.active) return;
+    document.body.classList.add('tour-live');
+    try { await load(); } catch (err) { document.body.classList.remove('tour-live'); console.error(err); return; }
+    // `profiles` is a script-scoped let in the page, not a window property, so test it by name.
+    for (let n = 0; n < 40 && !(typeof profiles !== 'undefined' && profiles.length); n++) await new Promise(r => setTimeout(r, 100));
+    S.cut = (tour.cuts && tour.cuts[cut]) ? cut : 'highlight';
+    S.seq = tour.beats.filter(b => (b.cuts || ['highlight', 'full']).includes(S.cut));
+    buildGuide();
+    S.active = true; S.playing = true; S.finished = false; S.last = performance.now();
+    setPlayLabel(); setMuted(muted);
+    cancelAnimationFrame(S.raf); S.raf = requestAnimationFrame(tick);
+    gotoBeat(0);
+  }
+
+  function exit() {
+    S.active = false; S.playing = false; stopAudio(); cancelAnimationFrame(S.raf);
+    replaying = false; running = false; restoreMe(); clearStage(); resetGraph(); resetStats(); $('wf').classList.remove('running');
+    S.cur = null; document.body.classList.remove('tour-live'); clearSpot();
+    const g = $('guide'); if (g) g.remove();
+    showWelcome();
+  }
+
+  // ---------------------------------------------------------------- the guide panel
+
+  function buildGuide() {
+    if ($('guide')) $('guide').remove();
+    const g = document.createElement('section');
+    g.id = 'guide'; g.className = 'guide'; g.setAttribute('aria-label', 'Tour guide');
+    g.innerHTML = `
+      <div class="g-top"><span class="g-count" id="g-count"></span><span class="g-title" id="g-title"></span><span class="g-note" id="g-note" role="status"></span></div>
+      <p class="g-say" id="g-say" aria-live="polite"></p>
+      <div class="g-bar">
+        <ol class="g-ticks" id="g-ticks">${S.seq.map((b, i) => `<li data-i="${i}" title="${(b.title || '').replace(/"/g, '&quot;')}"></li>`).join('')}</ol>
+        <div class="g-btns">
+          <button type="button" id="g-prev" aria-label="Previous step"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button type="button" id="g-play" class="g-main"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="i-replay" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
+          <button type="button" id="g-next" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" id="g-mute" aria-label="Sound" aria-pressed="false" data-on="1"><svg class="i-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg><svg class="i-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l4 6M21 9l-4 6"/></svg></button>
+          <button type="button" id="g-exit" aria-label="Exit the tour"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+      </div>`;
+    document.querySelector('.composer').appendChild(g);
+    $('g-play').addEventListener('click', toggle);
+    $('g-prev').addEventListener('click', prev);
+    $('g-next').addEventListener('click', next);
+    $('g-mute').addEventListener('click', () => setMuted(!muted));
+    $('g-exit').addEventListener('click', exit);
+    $('g-ticks').addEventListener('click', e => { const li = e.target.closest('li'); if (li) { S.playing = true; setPlayLabel(); gotoBeat(Number(li.dataset.i)); } });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (!S.active || e.target.closest('input, textarea')) return;
+    if (e.key === ' ' || e.key === 'k') { e.preventDefault(); toggle(); }
+    else if (e.key === 'ArrowRight') next();
+    else if (e.key === 'ArrowLeft') prev();
+    else if (e.key === 'm') setMuted(!muted);
+    else if (e.key === 'Escape') exit();
+  });
+
+  // ---------------------------------------------------------------- the welcome card
+
+  function showWelcome() {
+    if (!document.body.classList.contains('tour-only') || S.active) return;
+    if (thread.children.length) return;
+    const w = document.createElement('div');
+    w.className = 'welcome'; w.id = 'welcome';
+    w.innerHTML = `
+      <div class="w-mark">${document.querySelector('.brand .mark')?.outerHTML || ''}</div>
+      <h1>Switchboard</h1>
+      <p class="w-line">An IT service desk agent that keeps fast judgment and slow reasoning apart.</p>
+      <p class="w-sub">Watch real recorded runs play out on the workflow at left, one step at a time, with each decision explained.</p>
+      <div class="w-cuts">${['highlight', 'full'].map(k => `<button type="button" class="w-start${k === 'full' ? ' alt' : ''}" data-cut="${k}">${(tour.cuts[k].label)}<small>${tour.cuts[k].length}</small></button>`).join('')}</div>
+      <p class="w-meta">Sound on for the narration. Pause or skip any time.</p>`;
+    thread.appendChild(w);
+    w.querySelectorAll('.w-start').forEach(b => b.addEventListener('click', () => start(b.dataset.cut)));
+  }
+
+  window.SBTour = { start, exit, toggle, state: S, load, showWelcome };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const go = $('tour-start'); if (go) go.addEventListener('click', () => start('highlight'));
+    // The welcome card shows once the page has decided it is a tour; ?tour starts it for testing.
+    const wait = setInterval(() => {
+      if (document.body.classList.contains('tour-only')) { clearInterval(wait); load().then(showWelcome).catch(() => showWelcome()); }
+    }, 150);
+    setTimeout(() => clearInterval(wait), 8000);
+    const qs = new URLSearchParams(location.search); if (qs.has('cut') || qs.has('tour')) setTimeout(() => start(qs.get('cut') || 'highlight'), 600);
+  });
+})();

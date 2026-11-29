@@ -13,8 +13,6 @@
 !app/**
 !static/
 !static/**
-!tour/
-!tour/**
 !recordings/
 !recordings/**
 # Exclusions last, so they win over the allowances above.
@@ -22,4 +20,3 @@ app/fixtures/synthetic.db
 **/__pycache__/
 **/*.pyc
 .env*
-tour/README.md

@@ -266,7 +266,11 @@ async def approve(run_id: str, body: ApprovalDecision) -> dict[str, str]:
         raise HTTPException(status_code=404, detail="nothing is waiting for that approval")
     if not approvals.may_answer(run_id, body.id, body.by):
         audit.record("approval_refused", run_id, body.by, approval=body.id)
+        await approvals.emit(run_id, {"type": "approval_refused", "id": body.id, "by": body.by})
         raise HTTPException(status_code=403, detail="that person cannot approve this action")
+    # The person's click is part of the run, so a recording can replay it. The page ignores
+    # event types it does not know, so live use is unchanged.
+    await approvals.emit(run_id, {"type": "approval_input", "id": body.id, "by": body.by, "approve": body.approve})
     approvals.decide(run_id, body.id, body.approve, body.by)
     return {"status": "approved" if body.approve else "declined"}
 

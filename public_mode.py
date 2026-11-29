@@ -100,7 +100,7 @@ def from_env(environ: Mapping[str, str] | None = None) -> Gate:
 
 
 def _versioned_clip(request: Request) -> bool:
-    return request.url.path.startswith("/tour/audio/") and "v" in request.query_params
+    return request.url.path.startswith("/static/tour/audio/") and "v" in request.query_params
 
 
 def install(server: FastAPI, gate: Gate) -> None:
