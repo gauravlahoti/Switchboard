@@ -209,3 +209,44 @@ def test_the_gate_module_does_not_import_the_agent():
     """public_mode.py must stay light: importing it may not pull in app/ (which builds the agent)."""
     source = (ROOT / "public_mode.py").read_text(encoding="utf-8")
     assert "from app" not in source and "import app" not in source
+
+
+# --- the page: a visitor can type nothing ----------------------------------------------
+
+
+def _body_tag(html: str) -> str:
+    """The real <body ...> tag, not the same text inside a comment."""
+    import re
+
+    return re.search(r"^<body[^>]*>", html, re.MULTILINE).group(0)
+
+
+def test_the_public_page_is_marked_tour_only_before_first_paint(build):
+    _, client = build()
+    assert _body_tag(client.get("/").text) == '<body class="tour-only">'
+
+
+def test_the_local_page_is_not_marked(build):
+    _, client = build(public=False, owner_key=None)
+    assert _body_tag(client.get("/").text) == "<body>"
+
+
+def test_the_page_hides_input_and_guards_runs():
+    """The composer, chips and persona menu are hidden by CSS, and runLive refuses in the page too."""
+    source = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    assert ".tour-only #chips, .tour-only #form { display: none; }" in source
+    assert ".tour-only .id-btn { pointer-events: none; }" in source
+    assert "if (isTourOnly()) return;" in source
+    assert 'href="/tour/"' in source  # the one thing a visitor can do: play the tour
+    assert "x-switchboard-owner" in source  # the owner unlock sends the passphrase
+
+
+def test_the_owner_form_stays_hidden_unless_asked_for():
+    source = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    assert '<form class="owner-form" id="owner-form" hidden>' in source
+    assert "location.hash !== '#owner'" in source
+
+
+def test_on_a_phone_the_tour_note_is_pinned_to_the_viewport():
+    source = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    assert ".tour-only .composer { position: fixed;" in source

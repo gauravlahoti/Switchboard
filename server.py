@@ -17,7 +17,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sse_starlette.sse import EventSourceResponse
 
@@ -44,7 +44,12 @@ def _live() -> Any:
 
 
 @server.get("/")
-async def index() -> FileResponse:
+async def index() -> Response:
+    if gate.public:
+        # A hosted copy marks the page before the first paint, so a visitor never sees the
+        # composer flash up before it is hidden. An owner who has unlocked removes the mark.
+        page = UI_PATH.read_text(encoding="utf-8").replace("<body>", '<body class="tour-only">', 1)
+        return HTMLResponse(page)
     return FileResponse(UI_PATH, media_type="text/html")
 
 

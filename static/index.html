@@ -335,6 +335,31 @@ main { display: grid; grid-template-columns: var(--gw, min(52%, calc(820px * var
 .chip { flex: none; white-space: nowrap; font: inherit; font-size: max(10px, calc(12.5px * var(--u))); padding: calc(3px * var(--u)) calc(11px * var(--u)); border-radius: calc(99px * var(--u)); border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; transition: all .15s; }
 .chip:hover { color: var(--jev); border-color: var(--jev); background: var(--jev-s); }
 .chip:disabled { opacity: .5; cursor: default; }
+/* Hosted tour: nothing can be typed. The server puts the tour-only class on the body, so a visitor
+   never sees the composer; the owner unlock (#owner) removes the class. */
+.tour-note { display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: calc(14px * var(--u)); padding: calc(12px * var(--u)) calc(14px * var(--u)) calc(12px * var(--u)) calc(18px * var(--u)); background: var(--surface); border: 1px solid var(--line); border-radius: calc(16px * var(--u)); }
+.tour-note p { flex: 1 1 calc(300px * var(--u)); margin: 0; color: var(--muted); font-size: max(11px, calc(13.5px * var(--u))); line-height: 1.5; }
+.tour-note p b { color: var(--text); font-weight: 600; }
+.tour-play { flex: none; font: inherit; font-weight: 600; font-size: max(11px, calc(13.5px * var(--u))); text-decoration: none; padding: calc(9px * var(--u)) calc(18px * var(--u)); border-radius: calc(12px * var(--u)); background: var(--brand); color: var(--on-brand); transition: opacity .15s; }
+.tour-play:hover { opacity: .9; }
+.tour-play:focus-visible { outline: 2px solid var(--jev); outline-offset: 2px; }
+.owner-form { flex: 1 1 100%; display: flex; align-items: center; gap: calc(8px * var(--u)); }
+.owner-form[hidden] { display: none; }
+.owner-form input { flex: 1; font: inherit; font-size: max(11px, calc(13px * var(--u))); color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); border-radius: calc(10px * var(--u)); padding: calc(7px * var(--u)) calc(12px * var(--u)); outline: none; }
+.owner-form input:focus { border-color: var(--jev); }
+.owner-form button { font: inherit; font-size: max(11px, calc(13px * var(--u))); padding: calc(7px * var(--u)) calc(14px * var(--u)); border-radius: calc(10px * var(--u)); border: 1px solid var(--line-strong); background: transparent; color: var(--text); cursor: pointer; }
+.owner-form button:hover { border-color: var(--jev); color: var(--jev); }
+#owner-msg { font-size: max(10px, calc(12px * var(--u))); color: var(--muted); }
+.tour-only .tour-note { display: flex; }
+.tour-only #chips, .tour-only #form { display: none; }
+.tour-only .id-btn { pointer-events: none; }
+.tour-only .id-btn > svg { display: none; }
+/* On a phone the console is wider than the screen (the graph sets its own width), so the note
+   is pinned to the viewport. A visitor can always reach Play the tour. */
+@media (max-width: 900px) {
+  .tour-only .composer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  .tour-only .composer > * { width: 100%; }
+}
 .row { display: flex; align-items: center; gap: calc(8px * var(--u)); padding: calc(6px * var(--u)) calc(6px * var(--u)) calc(6px * var(--u)) calc(16px * var(--u)); background: var(--surface); border: 1px solid var(--line); border-radius: calc(16px * var(--u)); box-shadow: 0 calc(8px * var(--u)) calc(24px * var(--u)) calc(-16px * var(--u)) rgba(29,29,27,.35); transition: border-color .15s, box-shadow .15s; }
 .row:focus-within { border-color: var(--jev); box-shadow: 0 0 0 calc(3px * var(--u)) var(--jev-s), 0 calc(8px * var(--u)) calc(24px * var(--u)) calc(-16px * var(--u)) rgba(29,29,27,.35); }
 .row input { flex: 1; font: inherit; border: 0; background: transparent; color: var(--text); padding: calc(8px * var(--u)) 0; outline: none; }
@@ -607,11 +632,31 @@ header { flex-wrap: wrap; row-gap: 4px; }
         <button id="new-chat" class="icon-btn" type="button" title="New conversation" aria-label="New conversation"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
         <button id="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </form>
+      <div class="tour-note" id="tour-note">
+        <p><b>This is a read-only tour.</b> Nothing can be typed here. Play the tour to watch Switchboard handle real requests, one decision at a time.</p>
+        <a class="tour-play" href="/tour/">Play the tour</a>
+        <form class="owner-form" id="owner-form" hidden>
+          <input id="owner-input" type="password" autocomplete="off" placeholder="Owner passphrase" aria-label="Owner passphrase">
+          <button type="submit">Unlock</button>
+          <span id="owner-msg" role="status"></span>
+        </form>
+      </div>
     </div>
   </section>
 </main>
 
 <script>
+/* Hosted tour: an owner who has unlocked (#owner) sends the passphrase with every /api call.
+   It lives in sessionStorage, so it is gone when the tab closes. */
+const ownerKey = () => { try { return sessionStorage.getItem('sbOwner') || ''; } catch { return ''; } };
+const _fetch = window.fetch.bind(window);
+window.fetch = (url, opts = {}) => {
+  const key = ownerKey();
+  if (key && typeof url === 'string' && url.startsWith('/api/')) opts = { ...opts, headers: { ...(opts.headers || {}), 'x-switchboard-owner': key } };
+  return _fetch(url, opts);
+};
+const isTourOnly = () => document.body.classList.contains('tour-only');
+
 const SCENARIOS = {
   'Locked out':    "I forgot my password and I'm locked out before an important client call",
   'VPN drops':     "My VPN keeps dropping and I can't connect to the company network",
@@ -1283,6 +1328,7 @@ function approvalDone(ev) {
 /* ---------- run ---------- */
 function finish() { restoreMe(); running = false; $('send').disabled = false; $('wf').classList.remove('running'); if (es) es.close(); es = null; }
 async function runLive(text) {
+  if (isTourOnly()) return; // a hosted tour starts no runs, even if the composer were reached
   if (running) return;
   const my = ++runToken;
   running = true; $('send').disabled = true;
@@ -1499,6 +1545,29 @@ $('form').addEventListener('submit', e => {
   if (!v || running) return;
   $('input').value = ''; runLive(v);
 });
+
+/* ---------- hosted tour mode ---------- */
+// The server already marks the page, so a visitor never sees the composer. This checks again
+// (the page can also be reached as /static/index.html) and handles the owner unlock.
+async function initMode() {
+  let h;
+  try { h = await (await fetch('/api/health')).json(); } catch { return null; }
+  document.body.classList.toggle('tour-only', h.mode === 'public');
+  if (h.owner_denied) { try { sessionStorage.removeItem('sbOwner'); } catch {} }
+  return h;
+}
+const showOwnerForm = () => { $('owner-form').hidden = location.hash !== '#owner' || !isTourOnly(); if (!$('owner-form').hidden) $('owner-input').focus(); };
+window.addEventListener('hashchange', showOwnerForm);
+$('owner-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = $('owner-input').value.trim(); if (!v) return;
+  try { sessionStorage.setItem('sbOwner', v); } catch {}
+  $('owner-input').value = '';
+  const h = await initMode();
+  if (h && h.mode === 'owner') { $('owner-msg').textContent = ''; history.replaceState(null, '', location.pathname); showOwnerForm(); }
+  else $('owner-msg').textContent = 'That passphrase did not work.';
+});
+initMode().then(showOwnerForm);
 </script>
 </body>
 </html>
