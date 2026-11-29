@@ -1,0 +1,72 @@
+{
+  "profiles": [
+    {
+      "id": "user_a",
+      "label": "Carol Wu",
+      "title": "Finance, employee",
+      "approves": [],
+      "tools": [
+        {
+          "name": "search_kb",
+          "scope": "any"
+        },
+        {
+          "name": "lookup_user",
+          "scope": "self"
+        },
+        {
+          "name": "reset_password",
+          "scope": "self"
+        },
+        {
+          "name": "create_ticket",
+          "scope": "self"
+        }
+      ]
+    },
+    {
+      "id": "user_b",
+      "label": "Dan Kim",
+      "title": "IT, service desk analyst",
+      "approves": [],
+      "tools": [
+        {
+          "name": "search_kb",
+          "scope": "any"
+        },
+        {
+          "name": "lookup_user",
+          "scope": "any"
+        },
+        {
+          "name": "create_ticket",
+          "scope": "any"
+        }
+      ]
+    },
+    {
+      "id": "manager",
+      "label": "John Reyes",
+      "title": "Operations, line manager",
+      "approves": [
+        "create_ticket",
+        "reset_password"
+      ],
+      "tools": [
+        {
+          "name": "search_kb",
+          "scope": "any"
+        },
+        {
+          "name": "lookup_user",
+          "scope": "self"
+        },
+        {
+          "name": "create_ticket",
+          "scope": "self"
+        }
+      ]
+    }
+  ],
+  "default": "user_a"
+}
