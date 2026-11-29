@@ -5,43 +5,44 @@
 .guide { display: none; }
 .tour-live .guide { display: block; }
 /* Use the pane's width. (.composer > * caps children at 780 units, so this needs more weight.) */
-.composer > .guide { width: 100%; max-width: 1080px; }
+.composer > .guide { width: 100%; max-width: 860px; }
 .tour-live .tour-note { display: none !important; }
 
 .guide {
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: calc(18px * var(--u));
-  padding: 16px 20px 14px;
+  padding: 10px 14px 9px;
   box-shadow: 0 calc(10px * var(--u)) calc(30px * var(--u)) calc(-18px * var(--u)) color-mix(in srgb, var(--text) 30%, transparent);
 }
-.g-top { display: flex; align-items: baseline; gap: 10px; font: 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.g-top { display: flex; align-items: baseline; gap: 10px; font: 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .g-count { color: var(--jev); }
 .g-title { color: var(--text); }
 .g-note { margin-left: auto; text-transform: none; letter-spacing: 0; color: var(--hitl); }
 .g-say {
-  /* One size for every step. It follows the window's width, not the page's --u, which changes at
-     several breakpoints and made the text jump from big to small. The box is sized for four lines
-     (the longest caption), so the panel keeps the same height from step to step. */
-  margin: 10px 0 14px; font-size: clamp(15px, 0.9vw + 6px, 19px); line-height: 1.5; color: var(--text);
-  min-height: 6em; text-wrap: pretty;
-  display: flex; align-items: center;   /* a short caption sits in the middle of the box, not the top */
+  /* One size for every step, following the window width (not the page's --u, which changes at
+     several breakpoints and made the text jump). The box holds three lines, the longest caption,
+     so the panel keeps the same height from step to step. */
+  margin: 4px 0 8px; font-size: clamp(12.5px, 0.35vw + 8px, 14.5px); line-height: 1.5; color: var(--text);
+  min-height: 4.5em; text-wrap: pretty;
+  display: flex; align-items: center;   /* a short caption sits in the middle of the box */
 }
+@media (max-width: 1320px) { .g-say { min-height: 6em; } }   /* a narrow pane wraps the longest caption to four lines */
 
 .g-bar { display: flex; align-items: center; gap: calc(14px * var(--u)); }
 .g-ticks { flex: 1; display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
-.g-ticks li { flex: 1; height: 5px; border-radius: 3px; background: var(--line-strong); cursor: pointer; transition: background .2s, transform .15s; }
+.g-ticks li { flex: 1; height: 3px; border-radius: 3px; background: var(--line-strong); cursor: pointer; transition: background .2s, transform .15s; }
 .g-ticks li:hover { transform: scaleY(1.6); }
 .g-ticks li.done { background: color-mix(in srgb, var(--jev) 55%, var(--surface)); }
 .g-ticks li.now { background: var(--jev); }
 
 .g-btns { display: flex; align-items: center; gap: calc(6px * var(--u)); }
 .g-btns button {
-  width: calc(34px * var(--u)); height: calc(34px * var(--u)); display: grid; place-items: center; cursor: pointer;
+  width: 28px; height: 28px; display: grid; place-items: center; cursor: pointer;
   border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); transition: color .15s, border-color .15s, background .15s;
 }
 .g-btns button:hover { color: var(--jev); border-color: color-mix(in srgb, var(--jev) 40%, var(--surface)); background: var(--jev-s); }
 .g-btns button:focus-visible { outline: 2px solid var(--jev); outline-offset: 2px; }
-.g-btns svg { width: calc(16px * var(--u)); height: calc(16px * var(--u)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.g-btns .g-main { width: calc(40px * var(--u)); height: calc(40px * var(--u)); border: 0; background: var(--brand); color: var(--on-brand); }
+.g-btns svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.g-btns .g-main { width: 32px; height: 32px; border: 0; background: var(--brand); color: var(--on-brand); }
 .g-btns .g-main:hover { background: var(--brand); color: var(--on-brand); opacity: .9; }
 #g-play .i-play { fill: currentColor; stroke: none; }
 #g-play .i-pause, #g-play .i-replay { display: none; }
@@ -81,7 +82,7 @@
 .tour-live .welcome { display: none; }
 
 @media (max-width: 900px) {
-  .g-say { font-size: 14px; min-height: 7.5em; }
+  .g-say { font-size: 13px; min-height: 6em; }
   .g-bar { flex-wrap: wrap; row-gap: 8px; }
   .g-ticks { flex: 1 1 100%; order: 2; }
   .g-btns { margin-left: auto; }

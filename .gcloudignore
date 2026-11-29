@@ -16,6 +16,7 @@
 !recordings/
 !recordings/**
 # Exclusions last, so they win over the allowances above.
+static/tour/audio-draft/
 app/fixtures/synthetic.db
 **/__pycache__/
 **/*.pyc

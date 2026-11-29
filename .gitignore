@@ -224,3 +224,7 @@ credentials*.json
 app/fixtures/synthetic.db
 *.log
 .env.local
+
+# Tour narration: real clips ship in the Cloud Run image only (a few minutes of clean speech can clone a voice).
+static/tour/audio/
+static/tour/audio-draft/

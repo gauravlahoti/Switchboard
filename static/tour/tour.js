@@ -21,6 +21,8 @@
   const $ = id => document.getElementById(id);
   // ?pace=5 plays the narration timer five times faster. For checking the tour, not for visitors.
   const PACE = Math.max(1, Number(new URLSearchParams(location.search).get('pace')) || 1);
+  // ?audio=draft plays the placeholder voice (static/tour/audio-draft, local only) to check timing.
+  const AUDIO_DIR = new URLSearchParams(location.search).get('audio') === 'draft' ? '/static/tour/audio-draft' : '/static/tour/audio';
   const WORDS_PER_SECOND = 2.6;     // silent beats: how long a caption stays up
   const MIN_BEAT_MS = 2200;
   const SLOWEST = 0.12;             // never slow a fast step below this share of real time
@@ -55,7 +57,7 @@
   async function load() {
     if (tour) return;
     tour = await getJson('/static/tour/tour.json');
-    manifest = (await getJson('/static/tour/audio/manifest.json', true)) || {};
+    manifest = (await getJson(AUDIO_DIR + '/manifest.json', true)) || {};
     const slugs = [...new Set(tour.beats.map(b => b.run).filter(Boolean))];
     await Promise.all(slugs.map(async s => { recs[s] = await getJson('/api/recording/' + s); }));
   }
@@ -130,7 +132,7 @@
     const clip = manifest[beat.id];
     S.narr = { ms, left: ms, clip: !!clip, done: false };
     if (clip && !muted) {
-      const a = new Audio(`/static/tour/audio/${beat.id}.mp3?v=${clip.v || 1}`);
+      const a = new Audio(`${AUDIO_DIR}/${beat.id}.mp3?v=${clip.v || 1}`);
       S.audio = a;
       S.narr.ms = S.narr.left = ((clip.seconds || ms / 1000) * 1000) + 250;
       a.addEventListener('ended', () => { if (S.audio === a) S.narr.done = true; });
