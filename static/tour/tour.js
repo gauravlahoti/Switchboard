@@ -487,7 +487,7 @@
         <g class="chip chip-llm"><rect x="378" y="96" width="130" height="32" rx="16"/><text x="443" y="116">${gemMs ? secs(gemMs) : '4 s'} · ${usd(gemOne || 0.0007, 4)}</text></g>
       </svg>
       <div class="w-cuts">${['highlight', 'full'].map(tile).join('')}</div>
-      <div class="w-meta">${active ? '<span class="wm-lead">Pick the other tour to switch.</span>' : `<span class="wm-lead">Narrated. Turn your sound on.</span>`}</div>`;
+      ${active ? '<div class="w-meta"><span class="wm-lead">Pick the other tour to switch.</span></div>' : ''}`;
     w.querySelectorAll('.w-tile').forEach(b => b.addEventListener('click', () => (S.active ? switchCut(b.dataset.cut) : start(b.dataset.cut))));
     return w;
   }
