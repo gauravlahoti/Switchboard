@@ -205,42 +205,52 @@
     } catch { S.an = null; }
   }
   const bins = new Uint8Array(64);
-  const pings = [];           // waves on their way out: the time each was sent
-  let lastPing = 0, smooth = 0.08;
-  /** A glowing orb that sends waves out as it speaks: soft rings widen from the sphere and fade,
-   *  sent faster and stronger the louder the voice. At rest it breathes and sends a slow wave. */
+  const pings = [];           // waves on their way out: when, how strong, how high the voice was
+  let lastPing = 0, smooth = 0.05, slow = 0.05, lastWord = -2;
+  /** A glowing orb that sends waves out as it speaks. The waves are the voice: one leaves on each
+   *  rise in loudness (a syllable, a word), its strength is how loud that moment was, and its
+   *  speed and tightness follow the pitch, so a stressed word goes out hard and a low, calm one
+   *  rolls out slowly. In a pause nothing is sent. Muted, the same shape follows the words. */
   function drawOrb(time) {
     const cv = $('g-orb'); if (!cv) return;
     const g = cv.getContext('2d'), size = cv.width, mid = size / 2;
     const color = getComputedStyle(cv).color;
     g.clearRect(0, 0, size, size);
-    let levels = null;
-    if (S.an && S.audio && !S.audio.paused) { S.an.getByteFrequencyData(bins); if (bins.some(v => v > 0)) levels = Array.from(bins, v => v / 255); }
-    const talking = S.active && S.playing && S.narr && !S.narr.done;   // muted still talks: the orb keeps moving
-    if (!levels) levels = Array.from(bins, (_, i) => talking ? 0.35 + 0.3 * Math.abs(Math.sin(time / 180 + i * 0.7) * Math.sin(time / 310 + i)) : 0.06 + 0.04 * Math.sin(time / 900));
-    const loud = levels.reduce((x, y) => x + y, 0) / levels.length;
-    smooth += (loud - smooth) * 0.2;
-    const core = size * 0.2 + smooth * size * 0.08;
-    const gap = talking ? 640 - smooth * 560 : 2400;
-    if (time - lastPing > Math.max(260, gap)) { pings.push({ t: time, s: 0.6 + smooth }); lastPing = time; }
-    // the waves: wide soft rings, each fading as it widens
+    const talking = S.active && S.playing && S.narr && !S.narr.done;
+    let loud = 0, pitch = 0.4, heard = false;
+    if (S.an && S.audio && !S.audio.paused) {
+      S.an.getByteFrequencyData(bins);
+      let sum = 0, wsum = 0;
+      for (let i = 0; i < 28; i++) { const v = bins[i] / 255; sum += v; wsum += v * i; }
+      if (sum > 0.01) { heard = true; loud = Math.min(1, (sum / 28) * 1.35); pitch = Math.min(1, (wsum / sum) / 14); }
+    }
+    if (!heard) {                                   // muted or blocked: follow the words instead
+      if (talking && S.lit !== lastWord) { lastWord = S.lit; slow = 0.9; }
+      loud = talking ? Math.max(0, slow) * (0.7 + 0.3 * Math.sin(time / 90)) : 0; slow *= 0.93;
+      if (talking && S.lit >= 0 && loud > 0.3 && time - lastPing > 160) { pings.push({ t: time, s: loud, p: 0.4 }); lastPing = time; }
+    } else if (loud > 0.2 && loud > smooth * 1.18 && time - lastPing > 130) {
+      pings.push({ t: time, s: loud, p: pitch }); lastPing = time;    // a rise in the voice: send a wave
+    }
+    smooth += (loud - smooth) * 0.35;
+    const idle = !talking && time - lastPing > 2600;
+    if (idle) { pings.push({ t: time, s: 0.25, p: 0.3 }); lastPing = time; }
+    const core = size * 0.16 + smooth * size * 0.08;
     g.shadowColor = color;
     for (let i = pings.length - 1; i >= 0; i--) {
-      const w = pings[i], p = (time - w.t) / 2200;
+      const w = pings[i], life = 1500 + (1 - w.p) * 1000, p = (time - w.t) / life;
       if (p >= 1) { pings.splice(i, 1); continue; }
-      const e = 1 - Math.pow(1 - p, 2);          // quick out, slow in
-      g.globalAlpha = Math.pow(1 - p, 1.5) * Math.min(1, w.s) * (talking ? 0.85 : 0.45);
-      g.strokeStyle = color; g.lineWidth = 7 * (1 - p) + 1.5; g.shadowBlur = 14;
-      g.beginPath(); g.arc(mid, mid, core * 1.25 + e * (mid * 0.96 - core * 1.25), 0, Math.PI * 2); g.stroke();
+      const e = 1 - Math.pow(1 - p, 2);
+      g.globalAlpha = Math.pow(1 - p, 1.4) * Math.min(1, 0.35 + w.s);
+      g.strokeStyle = color; g.lineWidth = (2 + w.s * 7) * (1 - p) + 1; g.shadowBlur = 6 + w.s * 8;
+      g.beginPath(); g.arc(mid, mid, core * 1.2 + e * (mid * (0.74 + w.s * 0.2) - core * 1.2), 0, Math.PI * 2); g.stroke();
     }
-    // the halo, then the sphere
-    g.shadowBlur = 0; g.globalAlpha = 1;
-    const halo = g.createRadialGradient(mid, mid, core * 0.8, mid, mid, core * 2.2);
+    g.shadowBlur = 0;
+    const halo = g.createRadialGradient(mid, mid, core * 0.8, mid, mid, Math.min(mid - 1, core * 2));
     halo.addColorStop(0, color); halo.addColorStop(1, 'rgba(0,0,0,0)');
-    g.globalAlpha = 0.28 + smooth * 0.3; g.fillStyle = halo; g.beginPath(); g.arc(mid, mid, core * 2.2, 0, Math.PI * 2); g.fill();
-    g.globalAlpha = 1; g.shadowBlur = 26;
+    g.globalAlpha = 0.1 + smooth * 0.3; g.fillStyle = halo; g.beginPath(); g.arc(mid, mid, Math.min(mid - 1, core * 2), 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 0.92; g.shadowBlur = 12 + smooth * 18;
     const fill = g.createRadialGradient(mid - core * 0.35, mid - core * 0.4, core * 0.08, mid, mid, core);
-    fill.addColorStop(0, '#effffc'); fill.addColorStop(0.45, color); fill.addColorStop(1, 'rgba(0, 48, 42, 0.92)');
+    fill.addColorStop(0, '#ffffff'); fill.addColorStop(0.35, '#a8f0e3'); fill.addColorStop(0.8, color); fill.addColorStop(1, color);
     g.fillStyle = fill; g.beginPath(); g.arc(mid, mid, core, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
   }
 
