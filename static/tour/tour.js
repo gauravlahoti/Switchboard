@@ -475,7 +475,7 @@
       <div class="w-mark">${document.querySelector('.brand .mark')?.outerHTML || ''}</div>
       <h1>Switchboard</h1>
       <p class="w-tag"><b class="t-fast">Fast</b> judgment. Slow <b class="t-slow">reasoning</b>.</p>
-      <p class="w-sub">An IT service desk agent: Decision models for System 1, LLMs for System 2.</p>
+      <p class="w-sub">An AI agent that helps employees with IT problems, like locked accounts and access.</p>
       <svg class="w-lanes" viewBox="0 0 600 150" role="img" aria-label="One request splits into a fast lane for Jev and a slower lane for Gemini, ">
         <path class="ln ln-jev" d="M96 75 C132 75 132 38 168 38 H372"/>
         <path class="ln ln-llm" d="M96 75 C132 75 132 112 168 112 H372"/>
