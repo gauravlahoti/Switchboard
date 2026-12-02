@@ -254,6 +254,24 @@
     g.fillStyle = fill; g.beginPath(); g.arc(mid, mid, core, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
   }
 
+  /** On a phone the graph is bigger than its pane and the metric row scrolls sideways, so each step
+   *  brings what it talks about into view: the node centred in the graph, the stat tile into the row. */
+  function framePhone(ids) {
+    if (!matchMedia('(max-width: 900px)').matches || !ids) return;
+    const first = $([].concat(ids)[0]); if (!first) return;
+    setTimeout(() => {
+      const card = first.querySelector && first.querySelector('rect.card');
+      if (card) {
+        const sc = document.querySelector('.graph-scroll'); if (!sc) return;
+        const r = card.getBoundingClientRect(), b = sc.getBoundingClientRect();
+        sc.scrollBy({ left: r.left + r.width / 2 - (b.left + b.width / 2), top: r.top + r.height / 2 - (b.top + b.height / 2), behavior: 'smooth' });
+      } else {
+        const tile = first.closest && first.closest('.metric');
+        if (tile) tile.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      }
+    }, 80);
+  }
+
   /** The caption, one span per word, so the word being spoken can be lit as the voice reaches it.
    *  `say` is what is spoken; `text` is what is shown, when they differ. */
   function renderSay(beat) {
@@ -290,6 +308,7 @@
     renderSay(beat);
     document.querySelectorAll('#g-ticks li').forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'now' : ''; });
     spot(beat.spot || null);
+    framePhone(beat.spot);
     const chip = document.querySelector('.id-btn'); if (chip) chip.classList.toggle('tour-pulse', beat.pulse === 'me');   // the header chip says who is asking
   }
 

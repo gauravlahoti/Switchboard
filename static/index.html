@@ -15,7 +15,7 @@
 <meta property="og:description" content="An IT service desk agent with fast decisions (a Decision model) and deep reasoning (an LLM). Watch a recorded run, step by step.">
 <meta property="og:url" content="https://switchboard.gauravlahoti.dev/">
 <meta name="theme-color" content="#f5f6f5">
-<link rel="stylesheet" href="/static/tour/tour.css?v=49">
+<link rel="stylesheet" href="/static/tour/tour.css?v=53">
 <script>
 (function () {
   // Light is the default, for visitors and for every recording. A saved choice, or ?theme=dark, still wins.
@@ -404,7 +404,8 @@ main { display: grid; grid-template-columns: var(--gw, min(52%, calc(820px * var
   .metric { grid-template-areas: "l" "v"; }
 }
 @media (max-width: 900px) {
-  body { height: 100vh; grid-template-rows: auto minmax(0, 1fr); }
+  body { height: 100vh; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+  header, main { min-width: 0; }
   @supports (height: 100dvh) { body { height: 100dvh; } }
   header { flex-wrap: wrap; row-gap: calc(6px * var(--u)); }
   .metrics { order: 4; width: 100%; margin-left: 0; overflow-x: auto; }
@@ -1588,6 +1589,6 @@ $('owner-form').addEventListener('submit', async e => {
 });
 initMode().then(showOwnerForm);
 </script>
-<script src="/static/tour/tour.js?v=52"></script>
+<script src="/static/tour/tour.js?v=53"></script>
 </body>
 </html>
