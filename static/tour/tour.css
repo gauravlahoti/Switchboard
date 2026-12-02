@@ -505,4 +505,4 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 @keyframes pickPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .w-pick i, .wt-play { animation: none !important; } }
 
-@media (max-width: 700px) and (max-aspect-ratio: 2/5) { .tour-only .graph-pane { height: 72dvh; } }
+@media (max-width: 700px) and (orientation: portrait) { .tour-only .graph-pane { height: 72dvh; } }
