@@ -208,3 +208,13 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 .tour-only .id-btn.tour-pulse { border-color: var(--jev); animation: whoPulse 1.8s ease-in-out infinite; }
 @keyframes whoPulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--jev) 40%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--jev) 0%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .tour-only .id-btn.tour-pulse { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--jev) 30%, transparent); } }
+
+/* Lighter tour tiles: one short line each, the length beside the name, no tick row. */
+.w-tile { padding: 9px 13px 10px; gap: 2px; border-radius: 14px; }
+.w-tile .wt-top { flex-wrap: nowrap; align-items: baseline; }
+.w-tile .wt-name { font-size: max(12.5px, calc(14px * var(--u))); font-weight: 600; }
+.w-tile .wt-len { font-size: max(9.5px, calc(10.5px * var(--u))); }
+.w-tile .wt-blurb { font-size: max(11px, calc(12px * var(--u))); opacity: .78; }
+.w-tile .wt-ticks { display: none; }
+.w-cuts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.w-tile { min-width: 0; }

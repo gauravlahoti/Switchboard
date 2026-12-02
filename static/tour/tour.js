@@ -466,7 +466,7 @@
       const c = tour.cuts[k], on = active ? k === active : k === 'highlight';
       const n = tour.beats.filter(b => (b.cuts || ['highlight', 'full']).includes(k)).length;
       return `<button type="button" class="w-tile${on ? ' primary' : ''}${active && k === active ? ' playing' : ''}" data-cut="${k}">
-        <span class="wt-top"><span class="wt-name">${c.label}</span><span class="wt-len">${active && k === active ? 'Playing now' : c.length}</span></span>
+        <span class="wt-top"><span class="wt-name">${c.label}</span><span class="wt-len">${active && k === active ? 'Playing now' : c.length.replace('About ', '').replace(' minutes', ' min')}</span></span>
         <span class="wt-blurb">${c.blurb || ''}</span>
         <span class="wt-ticks" aria-hidden="true">${'<i></i>'.repeat(n)}</span>
       </button>`;
