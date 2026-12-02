@@ -290,6 +290,7 @@
     renderSay(beat);
     document.querySelectorAll('#g-ticks li').forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'now' : ''; });
     spot(beat.spot || null);
+    const chip = document.querySelector('.id-btn'); if (chip) chip.classList.toggle('tour-pulse', beat.pulse === 'me');   // the header chip says who is asking
   }
 
   /** Make the stage look as it should at the START of beat i, then begin it. */
@@ -401,7 +402,7 @@
   function exit() {
     S.active = false; S.playing = false; stopAudio(); cancelAnimationFrame(S.raf);
     replaying = false; running = false; restoreMe(); clearStage(); resetGraph(); resetStats(); $('wf').classList.remove('running');
-    S.cur = null; document.body.classList.remove('tour-live'); clearSpot();
+    S.cur = null; document.body.classList.remove('tour-live'); clearSpot(); document.querySelector('.id-btn')?.classList.remove('tour-pulse');
     const g = $('guide'); if (g) g.remove();
     showWelcome();
   }

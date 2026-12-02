@@ -203,3 +203,8 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 .tour-only main { --gw: 50%; }
 
 /* The person is conditional: a dashed arrow and a dashed ring, labelled "if risky". */
+
+/* The header chip glows softly while the narration introduces the person asking. */
+.tour-only .id-btn.tour-pulse { border-color: var(--jev); animation: whoPulse 1.8s ease-in-out infinite; }
+@keyframes whoPulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--jev) 40%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--jev) 0%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .tour-only .id-btn.tour-pulse { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--jev) 30%, transparent); } }
