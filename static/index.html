@@ -15,7 +15,7 @@
 <meta property="og:description" content="An IT service desk agent with fast decisions (a Decision model) and deep reasoning (an LLM). Watch a recorded run, step by step.">
 <meta property="og:url" content="https://switchboard.gauravlahoti.dev/">
 <meta name="theme-color" content="#f5f6f5">
-<link rel="stylesheet" href="/static/tour/tour.css?v=71">
+<link rel="stylesheet" href="/static/tour/tour.css?v=72">
 <script>
 (function () {
   // Light is the default, for visitors and for every recording. A saved choice, or ?theme=dark, still wins.
@@ -827,7 +827,7 @@ function buildGraph() {
 }
 buildGraph();
 const uiScale = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u')) || 1;
-const fitMin = () => innerWidth <= 900 ? .35 : innerWidth <= 1280 ? .5 : .55;
+const fitMin = () => innerWidth <= 700 && matchMedia('(max-aspect-ratio: 2/5)').matches ? .62 : innerWidth <= 900 ? .35 : innerWidth <= 1280 ? .5 : .55;
 const Z_MIN = .3, Z_MAX = 2.5;
 const scroller = document.querySelector('.graph-scroll');
 let manualScale = null, curScale = 1;
@@ -1589,6 +1589,6 @@ $('owner-form').addEventListener('submit', async e => {
 });
 initMode().then(showOwnerForm);
 </script>
-<script src="/static/tour/tour.js?v=67"></script>
+<script src="/static/tour/tour.js?v=68"></script>
 </body>
 </html>

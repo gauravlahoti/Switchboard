@@ -607,6 +607,15 @@
   function toggleGraphSheet(force) {
     const on = force === undefined ? !document.body.classList.contains('m-graph') : force;
     document.body.classList.toggle('m-graph', on);
+    clearInterval(toggleGraphSheet.follow);
+    // On very tall, narrow screens (a folded phone) the graph opens zoomed in, so keep the step in play centred.
+    if (on) toggleGraphSheet.follow = setInterval(() => {
+      const sc = document.querySelector('.graph-scroll'), nd = document.querySelector('.node[data-st="active"]');
+      if (!sc || !nd || nd === toggleGraphSheet.last) return;
+      toggleGraphSheet.last = nd;
+      const a = nd.getBoundingClientRect(), b = sc.getBoundingClientRect();
+      sc.scrollBy({ left: a.left + a.width / 2 - (b.left + b.width / 2), top: a.top + a.height / 2 - (b.top + b.height / 2), behavior: 'smooth' });
+    }, 500);
     setTimeout(() => { window.dispatchEvent(new Event('resize')); const f = $('z-fit'); if (on && f) f.click();
       if (on) setTimeout(() => {   // open on the step in play: scroll it to the middle of the sheet
         const sc = document.querySelector('.graph-scroll'), nd = document.querySelector('.node[data-st="active"]') || document.querySelector('.node[data-st="done"]:last-of-type');
