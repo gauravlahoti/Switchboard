@@ -372,7 +372,7 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
   .g-btns button[data-tip]::after { display: none; }
 
   /* the full graph as a sheet */
-  .tour-only .graph-pane { display: flex; position: fixed; left: 0; right: 0; bottom: 0; height: 66dvh; z-index: 90; border-radius: 20px 20px 0 0; overflow: hidden; transform: translateY(110%); transition: transform .4s cubic-bezier(.22, 1, .36, 1); border: 1px solid var(--line-strong); }
+  .tour-only .graph-pane { display: flex; position: fixed; left: 0; right: 0; bottom: 0; height: 54dvh; z-index: 90; border-radius: 20px 20px 0 0; overflow: hidden; transform: translateY(110%); transition: transform .4s cubic-bezier(.22, 1, .36, 1); border: 1px solid var(--line-strong); }
   body.m-graph .graph-pane { transform: none; }
   .tour-only .graph-title { display: block; }
   .tour-only .zoom { display: flex; }

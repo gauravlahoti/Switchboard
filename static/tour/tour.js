@@ -607,7 +607,15 @@
   function toggleGraphSheet(force) {
     const on = force === undefined ? !document.body.classList.contains('m-graph') : force;
     document.body.classList.toggle('m-graph', on);
-    setTimeout(() => { window.dispatchEvent(new Event('resize')); const f = $('z-fit'); if (on && f) f.click(); }, 420);
+    setTimeout(() => { window.dispatchEvent(new Event('resize')); const f = $('z-fit'); if (on && f) f.click();
+      if (on) setTimeout(() => {   // open on the step in play: scroll it to the middle of the sheet
+        const sc = document.querySelector('.graph-scroll'), nd = document.querySelector('.node[data-st="active"]') || document.querySelector('.node[data-st="done"]:last-of-type');
+        if (!sc || !nd) return;
+        const a = nd.getBoundingClientRect(), b = sc.getBoundingClientRect();
+        sc.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2);
+        sc.scrollTop += a.top + a.height / 2 - (b.top + b.height / 2);
+      }, 60);
+    }, 420);
   }
 
   /** Fill the step card from the node the step is about (its icon, kind, name, line and time). */
