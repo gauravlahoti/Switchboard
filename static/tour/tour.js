@@ -479,8 +479,8 @@
       <svg class="w-lanes" viewBox="0 0 600 150" role="img" aria-label="One request splits into a fast lane for Jev and a slower lane for Gemini, ">
         <path class="ln ln-jev" d="M96 75 C132 75 132 38 168 38 H372"/>
         <path class="ln ln-llm" d="M96 75 C132 75 132 112 168 112 H372"/>
-        <text class="lb lb-jev" x="168" y="22">JEV · SYSTEM 1</text>
-        <text class="lb lb-llm" x="168" y="136">GEMINI · SYSTEM 2</text>
+        <text class="lb lb-jev" x="168" y="22">DECISION / SYSTEM 1 MODEL</text>
+        <text class="lb lb-llm" x="168" y="136">LLM / SYSTEM 2 MODEL</text>
         <circle class="req" cx="96" cy="75" r="7"/>
         <circle class="dot dot-jev" r="5"/><circle class="dot dot-llm" r="5"/>
         <g class="chip chip-jev"><rect x="378" y="22" width="130" height="32" rx="16"/><text x="443" y="42">${jevMs ? secs(jevMs) : '0.4 s'} · ${usd(jevOne || 0.00003, 5)}</text></g>
