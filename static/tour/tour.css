@@ -93,10 +93,7 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 .w-lanes .ln { fill: none; stroke-width: 2.5; stroke-linecap: round; }
 .w-lanes .ln-jev { stroke: color-mix(in srgb, var(--jev) 45%, var(--surface)); }
 .w-lanes .ln-llm { stroke: color-mix(in srgb, var(--llm) 45%, var(--surface)); stroke-dasharray: 2 7; }
-.w-lanes .ln-hum { stroke: color-mix(in srgb, var(--hitl) 55%, var(--surface)); }
-.w-lanes .ah-hum { fill: none; stroke: color-mix(in srgb, var(--hitl) 70%, var(--surface)); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .w-lanes .lb { font: 600 9.5px var(--mono); letter-spacing: .1em; }
-.w-lanes .lb-jev { fill: var(--jev); } .w-lanes .lb-llm { fill: var(--llm); } .w-lanes .lb-hum { fill: var(--hitl); text-anchor: middle; }
 .w-lanes .req { fill: var(--text); }
 .w-lanes .dot { offset-rotate: 0deg; opacity: 0; }
 .w-lanes .dot-jev { fill: var(--jev); offset-path: path("M96 75 C132 75 132 38 168 38 H372"); animation: dotJev 7s ease-in-out infinite; }
@@ -107,13 +104,10 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 .w-lanes .chip-llm rect { stroke: var(--llm); } .w-lanes .chip-llm text { fill: var(--llm); }
 .w-lanes .chip-jev { animation: chipJev 7s ease-in-out infinite; }
 .w-lanes .chip-llm { animation: chipLlm 7s ease-in-out infinite; }
-.w-lanes .hum circle:first-child { fill: var(--surface); stroke: color-mix(in srgb, var(--hitl) 50%, var(--surface)); stroke-width: 1.8; animation: humLit 7s ease-in-out infinite; }
-.w-lanes .hum circle:nth-child(2), .w-lanes .hum path { fill: none; stroke: var(--hitl); stroke-width: 1.8; stroke-linecap: round; }
 @keyframes dotJev { 0%, 2% { opacity: 0; offset-distance: 0%; } 4% { opacity: 1; } 15% { opacity: 1; offset-distance: 100%; } 17%, 100% { opacity: 0; offset-distance: 100%; } }
 @keyframes dotLlm { 0%, 3% { opacity: 0; offset-distance: 0%; } 6% { opacity: 1; } 70% { opacity: 1; offset-distance: 100%; } 72%, 100% { opacity: 0; offset-distance: 100%; } }
 @keyframes chipJev { 0%, 14% { opacity: .15; } 18%, 92% { opacity: 1; } 100% { opacity: .15; } }
 @keyframes chipLlm { 0%, 70% { opacity: .15; } 74%, 92% { opacity: 1; } 100% { opacity: .15; } }
-@keyframes humLit { 0%, 76% { fill: var(--surface); } 82%, 92% { fill: color-mix(in srgb, var(--hitl) 22%, var(--surface)); } 100% { fill: var(--surface); } }
 
 
 .w-cuts { display: grid; grid-template-columns: 1fr 1fr; gap: calc(12px * var(--u)); margin-top: clamp(14px, 2.6vh, 26px); text-align: left; }
@@ -133,8 +127,8 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 
 @media (max-width: 600px) { .w-cuts { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) {
-  .welcome, .w-lanes .dot, .w-lanes .chip, .w-lanes .hum circle { animation: none !important; }
-  .w-lanes .chip, .w-lanes .hum circle:first-child { opacity: 1; }
+  .welcome, .w-lanes .dot, .w-lanes .chip { animation: none !important; }
+  .w-lanes .chip { opacity: 1; }
 }
 
 @media (max-width: 900px) {
@@ -209,6 +203,3 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 .tour-only main { --gw: 50%; }
 
 /* The person is conditional: a dashed arrow and a dashed ring, labelled "if risky". */
-.w-lanes .ln-hum { stroke-dasharray: 4 4; }
-.w-lanes .ah-hum { stroke-dasharray: none; }
-.w-lanes .hum circle:first-child { stroke-dasharray: 4 3; }

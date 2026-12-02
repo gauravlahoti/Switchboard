@@ -475,18 +475,15 @@
       <h1>Switchboard</h1>
       <p class="w-tag"><b class="t-fast">Fast</b> judgment. Slow <b class="t-slow">reasoning</b>.</p>
       <p class="w-sub">An IT service desk agent: two kinds of AI, and a person for anything risky.</p>
-      <svg class="w-lanes" viewBox="0 0 600 150" role="img" aria-label="One request splits into a fast lane for Jev and a slower lane for Gemini, then a person approves">
+      <svg class="w-lanes" viewBox="0 0 600 150" role="img" aria-label="One request splits into a fast lane for Jev and a slower lane for Gemini, ">
         <path class="ln ln-jev" d="M96 75 C132 75 132 38 168 38 H372"/>
         <path class="ln ln-llm" d="M96 75 C132 75 132 112 168 112 H372"/>
-        <path class="ln ln-hum" d="M514 112 H536"/><path class="ah-hum" d="M534 106.5 L544 112 L534 117.5"/>
         <text class="lb lb-jev" x="168" y="22">JEV · SYSTEM 1</text>
         <text class="lb lb-llm" x="168" y="136">GEMINI · SYSTEM 2</text>
         <circle class="req" cx="96" cy="75" r="7"/>
         <circle class="dot dot-jev" r="5"/><circle class="dot dot-llm" r="5"/>
         <g class="chip chip-jev"><rect x="378" y="22" width="130" height="32" rx="16"/><text x="443" y="42">${jevMs ? secs(jevMs) : '0.4 s'} · ${usd(jevOne || 0.00003, 5)}</text></g>
         <g class="chip chip-llm"><rect x="378" y="96" width="130" height="32" rx="16"/><text x="443" y="116">${gemMs ? secs(gemMs) : '4 s'} · ${usd(gemOne || 0.0007, 4)}</text></g>
-        <g class="hum"><circle cx="562" cy="112" r="17"/><circle cx="562" cy="106" r="4.5"/><path d="M553 121c1-5 4-7 9-7s8 2 9 7"/></g>
-        <text class="lb lb-hum" x="562" y="146">PERSON APPROVES</text>
       </svg>
       <div class="w-cuts">${['highlight', 'full'].map(tile).join('')}</div>
       <div class="w-meta">${active ? '<span class="wm-lead">Pick the other tour to switch.</span>' : `<span class="wm-lead">Narrated. Turn your sound on.</span>
