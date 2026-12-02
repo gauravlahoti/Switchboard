@@ -489,7 +489,8 @@
         <text class="lb lb-hum" x="562" y="146">PERSON APPROVES</text>
       </svg>
       <div class="w-cuts">${['highlight', 'full'].map(tile).join('')}</div>
-      <p class="w-meta">${active ? 'Pick the other tour to switch.' : 'Sound on for the narration. Space pauses, the arrow keys skip.'}</p>`;
+      <div class="w-meta">${active ? '<span class="wm-lead">Pick the other tour to switch.</span>' : `<span class="wm-lead">Narrated. Turn your sound on.</span>
+        <span class="wm-keys"><span><kbd>Space</kbd> pause</span><span><kbd>&larr;</kbd><kbd>&rarr;</kbd> skip a step</span><span><kbd>M</kbd> mute</span><span><kbd>Esc</kbd> exit</span></span>`}</div>`;
     w.querySelectorAll('.w-tile').forEach(b => b.addEventListener('click', () => (S.active ? switchCut(b.dataset.cut) : start(b.dataset.cut))));
     return w;
   }
