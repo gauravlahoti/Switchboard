@@ -4,12 +4,12 @@
   "highlight": {
    "label": "Watch the highlight",
    "length": "About 2.5 minutes",
-   "blurb": "Carol locks herself out. Watch it cost under a cent."
+   "blurb": "An employee is locked out before a client call. Follow her request step by step."
   },
   "full": {
    "label": "Take the full tour",
    "length": "About 4 minutes",
-   "blurb": "Adds the attack that gets stopped in a fraction of a second."
+   "blurb": "Adds a second request: an attack that is stopped in a fraction of a second."
   },
   "short": {
    "label": "Short",
