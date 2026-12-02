@@ -435,3 +435,15 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
   :root { --sheet-h: 276px; }
   body.tour-only .guide .g-say { align-items: flex-start; height: 8.6em; font-size: 12.7px; line-height: 1.38; }
 }
+
+/* PHONE bottom strip: running titles and a slim row of controls, nothing else. */
+@media (max-width: 700px) and (orientation: portrait) {
+  :root { --sheet-h: 126px; }
+  body.tour-only .dock { border-radius: 16px 16px 0 0; }
+  body.tour-only .dock > .guide { padding: 10px 14px calc(8px + env(safe-area-inset-bottom)); grid-template-columns: 1fr; row-gap: 6px; align-content: center; }
+  body.tour-only .guide .g-orb, body.tour-only .guide .g-top { display: none; }
+  body.tour-only .guide .g-say { grid-column: 1; grid-row: 1; position: relative; height: 2.9em; font-size: 14px; line-height: 1.45; margin: 0; align-items: flex-start; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 .5em, #000 calc(100% - .5em), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 .5em, #000 calc(100% - .5em), transparent 100%); }
+  body.tour-only .guide .g-btns { grid-column: 1; grid-row: 2; margin: 0; }
+  body.tour-only .g-btns button { width: 36px; height: 36px; }
+  body.tour-only .g-btns .g-main { width: 42px; height: 42px; }
+}

@@ -300,6 +300,8 @@
     if (k === S.lit) return;
     S.lit = k;
     S.words.forEach((w, j) => { w.className = j < k ? 'gw spoken' : j === k ? 'gw now' : 'gw'; });
+    // On a phone the caption is a two-line strip of running titles: keep the word being said in view.
+    if (isPhone() && S.words[k]) { const sc = $('g-say'), w = S.words[k]; sc.scrollTo({ top: Math.max(0, w.offsetTop - sc.clientHeight / 2 + w.offsetHeight / 2), behavior: 'smooth' }); }
   }
 
   function showBeat(i) {
