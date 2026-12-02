@@ -205,31 +205,59 @@
     } catch { S.an = null; }
   }
   const bins = new Uint8Array(64);
+  const pings = [];           // radar pulses on their way out: the time each was sent
+  let lastPing = 0, sweep = 0, lastT = 0, smooth = 0.08;
+  /** A radar: a bright core, pulses sent outward in rings, a sweep turning round it and a thin
+   *  ring that follows the voice. The louder the voice, the faster the pulses go out. */
   function drawOrb(time) {
     const cv = $('g-orb'); if (!cv) return;
     const g = cv.getContext('2d'), size = cv.width, mid = size / 2;
     const color = getComputedStyle(cv).color;
+    const dt = Math.min(60, time - (lastT || time)); lastT = time;
     g.clearRect(0, 0, size, size);
     let levels = null;
     if (S.an && S.audio && !S.audio.paused) { S.an.getByteFrequencyData(bins); if (bins.some(v => v > 0)) levels = Array.from(bins, v => v / 255); }
-    if (!levels) {
-      const talking = S.active && S.playing && S.narr && !S.narr.done;   // muted still talks: the orb keeps moving
-      levels = Array.from(bins, (_, i) => talking ? 0.35 + 0.3 * Math.abs(Math.sin(time / 180 + i * 0.7) * Math.sin(time / 310 + i)) : 0.08 + 0.05 * Math.sin(time / 900));
+    const talking = S.active && S.playing && S.narr && !S.narr.done;   // muted still talks: the orb keeps moving
+    if (!levels) levels = Array.from(bins, (_, i) => talking ? 0.35 + 0.3 * Math.abs(Math.sin(time / 180 + i * 0.7) * Math.sin(time / 310 + i)) : 0.06 + 0.04 * Math.sin(time / 900));
+    const loud = levels.reduce((x, y) => x + y, 0) / levels.length;
+    smooth += (loud - smooth) * 0.25;
+    const core = size * 0.13 + smooth * size * 0.07;
+    // pulses: a ring leaves the core, widens to the edge and fades
+    const gap = talking ? 520 - smooth * 520 : 2200;
+    if (time - lastPing > Math.max(220, gap)) { pings.push(time); lastPing = time; }
+    g.lineWidth = 3; g.strokeStyle = color;
+    for (let i = pings.length - 1; i >= 0; i--) {
+      const p = (time - pings[i]) / 1900;
+      if (p >= 1) { pings.splice(i, 1); continue; }
+      g.globalAlpha = Math.pow(1 - p, 1.6) * (talking ? 0.9 : 0.5);
+      g.beginPath(); g.arc(mid, mid, core * 1.5 + p * (mid * 0.95 - core * 1.5), 0, Math.PI * 2); g.stroke();
     }
-    const loud = levels.reduce((a, b) => a + b, 0) / levels.length;
-    const core = size * 0.22 + loud * size * 0.07;
-    g.lineCap = 'round'; g.strokeStyle = color; g.lineWidth = 2.4; g.shadowColor = color; g.shadowBlur = 12;
-    const bars = 48;
-    for (let i = 0; i < bars; i++) {
-      const level = levels[(i < bars / 2 ? i : bars - i) % levels.length];
-      const ang = (i / bars) * Math.PI * 2 - Math.PI / 2, inner = core + 8, outer = inner + 4 + level * size * 0.16;
-      g.globalAlpha = 0.35 + level * 0.65;
-      g.beginPath(); g.moveTo(mid + Math.cos(ang) * inner, mid + Math.sin(ang) * inner); g.lineTo(mid + Math.cos(ang) * outer, mid + Math.sin(ang) * outer); g.stroke();
+    // the outer dial: a slow dotted ring that turns
+    g.save(); g.translate(mid, mid); g.rotate(time / 9000); g.globalAlpha = 0.55; g.lineWidth = 2.2; g.setLineDash([2, 7]);
+    g.beginPath(); g.arc(0, 0, mid * 0.93, 0, Math.PI * 2); g.stroke(); g.restore(); g.setLineDash([]);
+    // the sweep: a wedge of light turning round the core
+    sweep += dt * (talking ? 0.0034 : 0.0012);
+    if (g.createConicGradient) {
+      const sw = g.createConicGradient(sweep, mid, mid);
+      sw.addColorStop(0, color); sw.addColorStop(0.18, 'rgba(0,0,0,0)'); sw.addColorStop(1, 'rgba(0,0,0,0)');
+      g.save(); g.beginPath(); g.arc(mid, mid, mid * 0.86, 0, Math.PI * 2); g.clip();
+      g.globalAlpha = talking ? 0.42 : 0.2; g.fillStyle = sw; g.fillRect(0, 0, size, size); g.restore();
     }
-    g.globalAlpha = 1; g.shadowBlur = 28;
-    const fill = g.createRadialGradient(mid - core * 0.35, mid - core * 0.4, core * 0.1, mid, mid, core);
-    fill.addColorStop(0, '#e9fffb'); fill.addColorStop(0.45, color); fill.addColorStop(1, 'rgba(0, 40, 36, 0.9)');
-    g.fillStyle = fill; g.beginPath(); g.arc(mid, mid, core, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
+    // the voice ring: close round the core, wobbling with the frequencies
+    g.globalAlpha = 0.95; g.lineWidth = 2.4; g.shadowColor = color; g.shadowBlur = 10; g.beginPath();
+    const n = 96;
+    for (let i = 0; i <= n; i++) {
+      const k = i % n, lv = levels[Math.min(levels.length - 1, Math.floor((k < n / 2 ? k : n - k) / (n / 2) * 24))];
+      const r = core + 9 + lv * size * 0.09, a = (k / n) * Math.PI * 2 - Math.PI / 2;
+      const x = mid + Math.cos(a) * r, y = mid + Math.sin(a) * r;
+      if (i) g.lineTo(x, y); else g.moveTo(x, y);
+    }
+    g.stroke();
+    // the core: a small bright point of light
+    g.shadowBlur = 24; g.globalAlpha = 1;
+    const fill = g.createRadialGradient(mid, mid, 0, mid, mid, core);
+    fill.addColorStop(0, '#ffffff'); fill.addColorStop(0.35, color); fill.addColorStop(1, color);
+    g.fillStyle = fill; g.beginPath(); g.arc(mid, mid, core, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0; g.globalAlpha = 1;
   }
 
   /** The caption, one span per word, so the word being spoken can be lit as the voice reaches it.

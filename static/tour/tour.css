@@ -112,7 +112,7 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
   display: grid; grid-template-columns: auto 1fr auto; column-gap: 18px; align-items: center; align-content: center;
 }
 .guide .g-bar { display: contents; }
-.guide .g-orb { grid-column: 1; grid-row: 1 / 3; width: 64px; height: 64px; margin: 0 0 0 -6px; color: var(--jev); }
+.guide .g-orb { grid-column: 1; grid-row: 1 / 3; width: 76px; height: 76px; margin: 0 0 0 -8px; color: var(--jev); }
 .guide .g-top { grid-column: 2; grid-row: 1; }
 .guide .g-say { grid-column: 2; grid-row: 2; margin: 2px 0 0; }
 .guide .g-btns { grid-column: 3; grid-row: 1 / 3; }
