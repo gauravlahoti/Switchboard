@@ -251,7 +251,7 @@
       // Slow a fast step so it is seen; leave a long one at real speed (idle waits are skipped below).
       S.speed = windowMs > 0 ? Math.min(FASTEST, Math.max(SLOWEST, windowMs / (S.narr.ms * FILL))) : 1;
     } else {
-      if (!opts.sequential || S.cur) { replaying = false; running = false; clearStage(); resetGraph(); $('wf').classList.remove('running'); S.cur = null; }
+      if (!opts.sequential || S.cur) { replaying = false; running = false; clearStage(); resetGraph(); resetStats(); $('wf').classList.remove('running'); S.cur = null; }
       S.target = -1; S.speed = 1; narrate(beat);
       if (!thread.querySelector('#welcome')) thread.appendChild(welcomeCard(S.cut));
     }
@@ -355,6 +355,7 @@
       <div class="g-bar">
         <ol class="g-ticks" id="g-ticks">${S.seq.map((b, i) => `<li data-i="${i}" title="${(b.title || '').replace(/"/g, '&quot;')}"></li>`).join('')}</ol>
         <div class="g-btns">
+          <button type="button" id="g-restart" aria-label="Start over" title="Start over"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
           <button type="button" id="g-prev" aria-label="Previous step"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
           <button type="button" id="g-play" class="g-main"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="i-replay" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
           <button type="button" id="g-next" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -364,6 +365,7 @@
       </div>`;
     $('dock').appendChild(g);   // the dock is a fixed-height slot under the console; nothing around it moves
     $('g-play').addEventListener('click', toggle);
+    $('g-restart').addEventListener('click', restart);
     $('g-prev').addEventListener('click', prev);
     $('g-next').addEventListener('click', next);
     $('g-mute').addEventListener('click', () => setMuted(!muted));

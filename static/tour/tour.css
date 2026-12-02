@@ -123,3 +123,9 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
   .guide .g-btns { grid-column: 1; grid-row: 3; margin: 6px 0 0 auto; }
   .guide .g-ticks { flex: none; order: 0; }
 }
+
+/* The dark-mode switch sits in the bottom-left corner of the page, in the dock's left gutter,
+   centred on the bar, so it never crowds the graph or the progress strip. */
+.tour-only .theme { position: fixed; left: 20px; bottom: calc(var(--dock-h) / 2 - 11px); z-index: 70; }
+.tour-only .dock > .guide, .tour-only .dock > .tour-note { padding-left: max(24px, calc((100% - 1120px) / 2)); }
+@media (max-width: 1240px) { .dock > .guide { padding-left: 84px; } .dock > .tour-note { padding-left: 84px; width: auto; padding-right: 24px; } }
