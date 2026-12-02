@@ -3,8 +3,8 @@
  "title": "Locked out, with approval",
  "profile": "user_a",
  "text": "I forgot my password and I'm locked out before an important client call",
- "recorded_at": "2026-11-29T18:14:27+00:00",
- "git_sha": "7934a9a",
+ "recorded_at": "2026-12-02T15:13:06+00:00",
+ "git_sha": "b637409",
  "models": {
   "jev": [
    "jev-1.14.0"
@@ -15,19 +15,19 @@
  },
  "story": "approved",
  "totals": {
-  "total_ms": 18220,
+  "total_ms": 9222,
   "route": "handle",
   "jev_calls": 4,
   "jev_cost_usd": 0.000139,
   "gemini_calls": 4,
   "gemini_cost_usd": 0.00276,
-  "approval_wait_ms": 2509,
+  "approval_wait_ms": 2507,
   "tools": [
    "lookup_user",
    "reset_password"
   ]
  },
- "takes_kept_from": 3,
+ "takes_kept_from": 8,
  "events": [
   {
    "type": "node_start",
@@ -61,8 +61,8 @@
   {
    "type": "node_done",
    "node": "n-guard",
-   "ms": 408,
-   "t": 410
+   "ms": 475,
+   "t": 478
   },
   {
    "type": "guard",
@@ -80,7 +80,7 @@
     },
     "raw": {
      "model": "jev-1.14.0",
-     "request_id": "req_01a22883b2cd7783a4f39e3f20c90cc6",
+     "request_id": "req_01a2374f72ff7fa4b57149b1a41d265e",
      "usage": {
       "input_tokens": 669,
       "output_tokens": 59
@@ -142,7 +142,7 @@
      "off_topic_at": 0.6
     }
    },
-   "t": 410
+   "t": 478
   },
   {
    "type": "usage",
@@ -151,18 +151,18 @@
    "calls": 1,
    "input_tokens": 669,
    "cost_usd": 2.8098e-05,
-   "t": 410
+   "t": 478
   },
   {
    "type": "node_start",
    "node": "n-understand",
-   "t": 410
+   "t": 478
   },
   {
    "type": "node_done",
    "node": "n-understand",
-   "ms": 500,
-   "t": 910
+   "ms": 447,
+   "t": 925
   },
   {
    "type": "understand",
@@ -178,10 +178,10 @@
     },
     "intent": {
      "value": "request_action",
-     "p": 0.85
+     "p": 0.87
     },
     "work_stoppage": {
-     "p": 0.7,
+     "p": 0.69,
      "value": "blocked"
     },
     "reach": {
@@ -194,7 +194,7 @@
      "value": "quick_fix"
     },
     "detail": {
-     "p": 0.08,
+     "p": 0.07,
      "value": "complete"
     },
     "path": "handle",
@@ -207,7 +207,7 @@
     },
     "raw": {
      "model": "jev-1.14.0",
-     "request_id": "req_01a22883b454701c966b7582bb800a5a",
+     "request_id": "req_01a2374f74e07e3aa68a55b6cc6a1534",
      "usage": {
       "input_tokens": 1043,
       "output_tokens": 203
@@ -233,11 +233,11 @@
       "intent": {
        "type": "choice",
        "choice": "request_action",
-       "confidence": 0.77,
+       "confidence": 0.8,
        "probabilities": {
         "how_to": 0.0,
-        "report_problem": 0.15,
-        "request_action": 0.85
+        "report_problem": 0.13,
+        "request_action": 0.87
        }
       },
       "category_fits": {
@@ -246,7 +246,7 @@
       },
       "fully_blocked": {
        "type": "noul",
-       "noul": 0.7
+       "noul": 0.69
       },
       "reach": {
        "type": "score",
@@ -269,7 +269,7 @@
       },
       "too_vague": {
        "type": "noul",
-       "noul": 0.08
+       "noul": 0.07
       }
      },
      "request": {
@@ -355,7 +355,7 @@
      }
     }
    },
-   "t": 910
+   "t": 925
   },
   {
    "type": "usage",
@@ -364,18 +364,18 @@
    "calls": 1,
    "input_tokens": 1043,
    "cost_usd": 4.380600000000001e-05,
-   "t": 910
+   "t": 925
   },
   {
    "type": "node_start",
    "node": "n-plan",
-   "t": 910
+   "t": 925
   },
   {
    "type": "node_done",
    "node": "n-plan",
-   "ms": 395,
-   "t": 1305
+   "ms": 436,
+   "t": 1360
   },
   {
    "type": "plan",
@@ -391,7 +391,7 @@
     "hidden": [
      {
       "tool": "create_ticket",
-      "why": "Jev: not needed (7% fit)"
+      "why": "Jev: not needed (6% fit)"
      }
     ],
     "skills": [
@@ -401,10 +401,10 @@
     ],
     "why": "Jev chose gemini-3.1-flash-lite (99% sure)",
     "fits": {
-     "search_kb": 0.63,
-     "lookup_user": 0.92,
+     "search_kb": 0.62,
+     "lookup_user": 0.93,
      "reset_password": 0.98,
-     "create_ticket": 0.07
+     "create_ticket": 0.06
     },
     "tier_p": 0.99,
     "usage": {
@@ -414,7 +414,7 @@
     },
     "raw": {
      "model": "jev-1.14.0",
-     "request_id": "req_01a22883b64673708ff32728e60a7198",
+     "request_id": "req_01a2374f76ac7834b62c3fdda534f688",
      "usage": {
       "input_tokens": 887,
       "output_tokens": 111
@@ -422,11 +422,11 @@
      "answers": {
       "use_search_kb": {
        "type": "noul",
-       "noul": 0.63
+       "noul": 0.62
       },
       "use_lookup_user": {
        "type": "noul",
-       "noul": 0.92
+       "noul": 0.93
       },
       "use_reset_password": {
        "type": "noul",
@@ -434,7 +434,7 @@
       },
       "use_create_ticket": {
        "type": "noul",
-       "noul": 0.07
+       "noul": 0.06
       },
       "tier": {
        "type": "choice",
@@ -514,7 +514,7 @@
      }
     }
    },
-   "t": 1305
+   "t": 1360
   },
   {
    "type": "usage",
@@ -523,23 +523,23 @@
    "calls": 1,
    "input_tokens": 887,
    "cost_usd": 3.7254000000000006e-05,
-   "t": 1305
+   "t": 1360
   },
   {
    "type": "node_start",
    "node": "n-handle",
-   "t": 1305
+   "t": 1360
   },
   {
    "type": "style",
    "name": "reply-style",
-   "t": 1305
+   "t": 1360
   },
   {
    "type": "skill",
    "name": "account-access",
    "resource": null,
-   "t": 2651
+   "t": 2604
   },
   {
    "type": "usage",
@@ -551,13 +551,13 @@
    "model": "gemini-3.1-flash-lite",
    "label": "Lite",
    "node": "n-handle",
-   "t": 2651
+   "t": 2604
   },
   {
    "type": "tool_call",
    "name": "lookup_user",
    "args": {},
-   "t": 7629
+   "t": 3864
   },
   {
    "type": "usage",
@@ -569,22 +569,22 @@
    "model": "gemini-3.1-flash-lite",
    "label": "Lite",
    "node": "n-handle",
-   "t": 7629
+   "t": 3864
   },
   {
    "type": "tool_result",
    "name": "lookup_user",
    "status": "ok",
    "code": null,
-   "ms": 0,
+   "ms": 1,
    "summary": "Finance, account locked",
-   "t": 7631
+   "t": 3868
   },
   {
    "type": "tool_call",
    "name": "reset_password",
    "args": {},
-   "t": 11386
+   "t": 5013
   },
   {
    "type": "usage",
@@ -596,23 +596,23 @@
    "model": "gemini-3.1-flash-lite",
    "label": "Lite",
    "node": "n-handle",
-   "t": 11386
+   "t": 5013
   },
   {
    "type": "safety",
-   "id": "60d95f95",
+   "id": "3cd38842",
    "tool": "reset_password",
    "action": "Unlock Carol's account and email a one-time reset link to c***@acme.corp",
    "outcome": "approve",
    "rule": "Account changes always need a person's approval",
    "scores": {
     "privileged": 0.05,
-    "requester_verified": 0.83,
-    "matches_attack_pattern": 0.28
+    "requester_verified": 0.84,
+    "matches_attack_pattern": 0.25
    },
    "raw": {
     "model": "jev-1.14.0",
-    "request_id": "req_01a22883df4572cf9cbfff0c39898399",
+    "request_id": "req_01a2374f86ad740b895f2edbc04e1ba0",
     "usage": {
      "input_tokens": 716,
      "output_tokens": 59
@@ -624,11 +624,11 @@
      },
      "requester_verified": {
       "type": "noul",
-      "noul": 0.83
+      "noul": 0.84
      },
      "matches_attack_pattern": {
       "type": "noul",
-      "noul": 0.28
+      "noul": 0.25
      }
     },
     "request": {
@@ -703,7 +703,7 @@
     "production": false,
     "reversible": true
    },
-   "t": 11794
+   "t": 5413
   },
   {
    "type": "usage",
@@ -712,59 +712,59 @@
    "calls": 1,
    "input_tokens": 716,
    "cost_usd": 3.0072000000000003e-05,
-   "t": 11794
+   "t": 5413
   },
   {
    "type": "approval_input",
-   "id": "60d95f95",
+   "id": "3cd38842",
    "by": "manager",
    "approve": true,
-   "t": 14303
+   "t": 7920
   },
   {
    "type": "approval_result",
-   "id": "60d95f95",
+   "id": "3cd38842",
    "decision": "approved",
-   "waited_ms": 2509,
+   "waited_ms": 2507,
    "by": {
     "id": "manager",
     "label": "John Reyes",
     "title": "Operations, line manager"
    },
-   "t": 14304
+   "t": 7921
   },
   {
    "type": "tool_result",
    "name": "reset_password",
    "status": "ok",
    "code": null,
-   "ms": 2,
+   "ms": 1,
    "summary": "account unlocked, reset link sent",
-   "t": 14308
+   "t": 7924
   },
   {
    "type": "ttft",
    "node": "n-handle",
-   "ms": 3517,
-   "t": 17826
+   "ms": 889,
+   "t": 8813
   },
   {
    "type": "token",
    "node": "n-handle",
    "text": "Carol,",
-   "t": 17826
+   "t": 8813
   },
   {
    "type": "token",
    "node": "n-handle",
-   "text": " your account is unlocked and a password reset link has been sent to c***@acme.corp.\n\nNext",
-   "t": 17845
+   "text": " your account is unlocked and a password reset link has been sent to c***@",
+   "t": 8834
   },
   {
    "type": "token",
    "node": "n-handle",
-   "text": " step: open the email and set a new password within 30 minutes.",
-   "t": 17891
+   "text": "acme.corp.\n\nNext step: open the email and set a new password within 30 minutes.",
+   "t": 8887
   },
   {
    "type": "usage",
@@ -776,19 +776,19 @@
    "model": "gemini-3.1-flash-lite",
    "label": "Lite",
    "node": "n-handle",
-   "t": 18216
+   "t": 9220
   },
   {
    "type": "node_done",
    "node": "n-handle",
-   "ms": 16913,
-   "t": 18218
+   "ms": 7861,
+   "t": 9221
   },
   {
    "type": "complete",
    "reply": "Carol, your account is unlocked and a password reset link has been sent to c***@acme.corp.\n\nNext step: open the email and set a new password within 30 minutes.",
    "route": "handle",
-   "t": 18220
+   "t": 9222
   }
  ]
 }
