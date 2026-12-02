@@ -461,10 +461,6 @@
     const jevOne = tot.jev_calls ? tot.jev_cost_usd / tot.jev_calls : 0, gemOne = tot.gemini_calls ? tot.gemini_cost_usd / tot.gemini_calls : 0;
     const usd = (v, d) => '$' + v.toFixed(d);
     const secs = ms => ms >= 1000 ? (ms / 1000).toFixed(1) + ' s' : Math.round(ms) + ' ms';
-    const approvals = ev.filter(e => e.type === 'approval_result').length;
-    const gated = (ev.find(e => e.type === 'safety') || {}).tool;
-    const what = gated === 'reset_password' ? 'password reset' : gated ? gated.replace(/_/g, ' ') : 'change';
-    const stat = (v, l) => `<li><b>${v}</b><span>${l}</span></li>`;
     const tile = k => {
       const c = tour.cuts[k], on = active ? k === active : k === 'highlight';
       const n = tour.beats.filter(b => (b.cuts || ['highlight', 'full']).includes(k)).length;
@@ -492,12 +488,6 @@
         <g class="hum"><circle cx="562" cy="112" r="17"/><circle cx="562" cy="106" r="4.5"/><path d="M553 121c1-5 4-7 9-7s8 2 9 7"/></g>
         <text class="lb lb-hum" x="562" y="146">PERSON APPROVES</text>
       </svg>
-      <ul class="w-stats">
-        ${stat(tot.total_ms ? secs(tot.total_ms) : '–', 'end to end')}
-        ${stat(`${tot.jev_calls || 0} Jev calls`, tot.jev_cost_usd ? usd(tot.jev_cost_usd, 5) : '–')}
-        ${stat(`${tot.gemini_calls || 0} Gemini calls`, tot.gemini_cost_usd ? usd(tot.gemini_cost_usd, 4) : '–')}
-        ${stat(`${approvals || 1} human approval`, `before the ${what.split(' ').pop()}`)}
-      </ul>
       <div class="w-cuts">${['highlight', 'full'].map(tile).join('')}</div>
       <p class="w-meta">${active ? 'Pick the other tour to switch.' : 'Sound on for the narration. Space pauses, the arrow keys skip.'}</p>`;
     w.querySelectorAll('.w-tile').forEach(b => b.addEventListener('click', () => (S.active ? switchCut(b.dataset.cut) : start(b.dataset.cut))));
