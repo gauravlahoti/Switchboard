@@ -5,9 +5,9 @@
    hairline as the header above it, so the page reads as header, console, dock. Its height is a
    constant, so the panes above never move: before the tour it holds the read-only note, while the
    tour plays it holds the guide, and the two crossfade in the same slot. */
-:root { --dock-h: 122px; }
-@media (max-width: 1320px) { :root { --dock-h: 144px; } }
-@media (max-width: 900px) { :root { --dock-h: 196px; } }
+:root { --dock-h: 98px; }
+@media (max-width: 1320px) { :root { --dock-h: 116px; } }
+@media (max-width: 900px) { :root { --dock-h: 168px; } }
 .dock { display: none; }
 .tour-only .dock { display: block; position: relative; height: var(--dock-h); background: var(--elev); border-top: 1px solid var(--line); }
 body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
@@ -97,10 +97,29 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 .welcome .w-start.playing { cursor: default; }
 
 @media (max-width: 900px) {
-  .dock > .tour-note, .dock > .guide { width: calc(100% - 28px); }
+  .dock > .tour-note { width: calc(100% - 28px); }
   .g-say { font-size: 13px; height: 6em; }
   .g-bar { flex-wrap: wrap; row-gap: 8px; }
   .g-ticks { flex: 1 1 100%; order: 2; }
   .g-btns { margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .g-ticks li, .welcome .w-start { transition: none; } }
+
+/* The guide as a slim player bar: a progress strip along the very top edge of the dock, the
+   caption on the left, the buttons on the right, all in one short row. */
+.dock > .guide {
+  width: auto; margin: 0; padding: 0 max(24px, calc((100% - 1120px) / 2));
+  display: grid; grid-template-columns: 1fr auto; column-gap: 28px; align-items: center; align-content: center;
+}
+.guide .g-bar { display: contents; }
+.guide .g-top { grid-column: 1; grid-row: 1; }
+.guide .g-say { grid-column: 1; grid-row: 2; margin: 2px 0 0; }
+.guide .g-btns { grid-column: 2; grid-row: 1 / 3; }
+.guide .g-ticks { position: absolute; top: 0; left: 0; right: 0; gap: 2px; }
+.guide .g-ticks li { height: 4px; border-radius: 0; margin-top: -1px; }
+.guide .g-ticks li:hover { transform: scaleY(1.8); transform-origin: top; }
+@media (max-width: 900px) {
+  .dock > .guide { padding: 0 14px; column-gap: 10px; }
+  .guide .g-btns { grid-column: 1; grid-row: 3; margin: 6px 0 0 auto; }
+  .guide .g-ticks { flex: none; order: 0; }
+}
