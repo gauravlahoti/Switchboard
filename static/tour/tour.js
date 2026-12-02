@@ -568,6 +568,20 @@
       const back = document.createElement('div'); back.id = 'm-backdrop'; back.className = 'm-backdrop';
       back.addEventListener('click', () => toggleGraphSheet(false)); document.body.appendChild(back);
     }
+    // Keep the newest result starting at the top of the stage, not scrolled to its bottom edge.
+    if (!S.mo) {
+      const th0 = $('thread');
+      S.mo = new MutationObserver(() => {
+        if (!isPhone() || !document.body.classList.contains('m-run')) return;
+        cancelAnimationFrame(S.mraf);
+        S.mraf = requestAnimationFrame(() => {
+          const kids = [...th0.children].filter(c => c.offsetHeight > 40);
+          const last = kids[kids.length - 1]; if (!last) return;
+          th0.scrollTop = last.getBoundingClientRect().top - th0.getBoundingClientRect().top + th0.scrollTop - 6;
+        });
+      });
+      S.mo.observe(th0, { childList: true, subtree: true });
+    }
     // The dark switch lives in the header on a phone (the graph pane it sits in is a sheet).
     const th = $('theme'), hd = document.querySelector('header .idsw');
     if (th && hd && th.parentElement !== hd.parentElement) hd.parentElement.insertBefore(th, hd);

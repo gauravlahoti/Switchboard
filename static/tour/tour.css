@@ -385,8 +385,53 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 
 @media (max-width: 700px) and (orientation: portrait) {
   /* only the newest result is shown under the step card; the story moves on, it does not pile up */
-  body.m-run .thread > :not(:last-child) { display: none; }
   .tour-only .theme { align-self: center; }
   :root { --sheet-h: 258px; }
   .metrics .metric small:empty { display: none; }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  /* the icon is drawn like the graph's own: an outline, not a filled blob */
+  .ms-ico .ico { fill: none; stroke: var(--jev); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .m-step[data-mode="s2"] .ms-ico .ico { stroke: var(--llm); }
+  .m-step[data-mode="human"] .ms-ico .ico { stroke: var(--hitl); }
+  .m-step[data-mode="rule"] .ms-ico .ico { stroke: var(--muted); }
+  .m-step[data-mode="human"] .ms-ico .tile { fill: var(--hitl-s); }
+  .m-step[data-mode="rule"] .ms-ico .tile { fill: var(--surface-2, var(--line)); }
+  .ms-ico image { clip-path: none; }
+
+  /* header: row one is wordmark, the person asking and the dark switch; row two is the two cost pills */
+  header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; padding: 22px 12px 8px; gap: 8px; }
+  header .brand { min-width: 0; }
+  .idsw { margin-left: 0; }
+  .tour-only .theme { order: 0; grid-column: 3; align-self: center; }
+  .metrics { grid-column: 1 / -1; }
+  .metrics .metric .m-l { letter-spacing: .04em; font-size: 10px; gap: 4px; }
+  .metrics .metric .m-l img { display: none; }
+  .metrics .metric small { font-size: 11px; }
+
+  /* only the newest result block and its follow-up are shown */
+  body.m-run .thread > :not(:nth-last-child(-n+2)) { display: none; }
+  .tour-live .thread { scroll-behavior: auto; scroll-padding-top: 6px; }
+  .m-step { position: relative; z-index: 2; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  header .brand { grid-column: 1; grid-row: 1; }
+  header .idsw { grid-column: 2; grid-row: 1; }
+  header .theme, .tour-only header .theme { grid-column: 3; grid-row: 1; }
+  header .metrics { grid-column: 1 / -1; grid-row: 2; }
+  .tl-total, .tl-head output, .tl-head .pill { white-space: nowrap; }
+}
+
+.w-lanes .lb { fill: var(--text); }
+
+/* Phone header and caption: written with enough weight to beat the page's own inline rules. */
+@media (max-width: 700px) and (orientation: portrait) {
+  body.tour-only header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto auto; align-items: center; flex-wrap: nowrap; gap: 8px; padding: 22px 12px 8px; }
+  body.tour-only header .brand { grid-column: 1; grid-row: 1; min-width: 0; }
+  body.tour-only header .idsw { grid-column: 2; grid-row: 1; margin: 0; }
+  body.tour-only header .theme { grid-column: 3; grid-row: 1; order: 0; position: relative; margin: 0; left: auto; bottom: auto; top: auto; }
+  body.tour-only header .metrics { grid-column: 1 / -1; grid-row: 2; order: 0; width: auto; margin: 0; }
+  :root { --sheet-h: 276px; }
+  body.tour-only .guide .g-say { align-items: flex-start; height: 8.6em; font-size: 12.7px; line-height: 1.38; }
 }
