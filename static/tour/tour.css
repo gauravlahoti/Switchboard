@@ -207,3 +207,9 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 /* The default split while the tour plays: an even halves, so the graph keeps its size and the card and
    the chat have room. (A visitor can still drag it; it is not remembered.) */
 .tour-only main { --gw: 50%; }
+
+/* The person is conditional: a dashed arrow and a dashed ring, labelled "if risky". */
+.w-lanes .ln-hum { stroke-dasharray: 4 4; }
+.w-lanes .ah-hum { stroke-dasharray: none; }
+.w-lanes .hum circle:first-child { stroke-dasharray: 4 3; }
+.w-lanes .lb-if { font-size: 8.5px; fill: var(--hitl); opacity: .9; }
