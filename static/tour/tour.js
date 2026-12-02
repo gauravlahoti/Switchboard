@@ -132,7 +132,7 @@
     S.narr = { ms, left: ms, clip: !!clip, done: false };
     if (clip && !muted) {
       const a = new Audio(`${AUDIO_DIR}/${beat.id}.mp3?v=${clip.v || 1}`);
-      S.audio = a;
+      S.audio = a; hear(a);
       S.narr.ms = S.narr.left = ((clip.seconds || ms / 1000) * 1000) + 250;
       a.addEventListener('ended', () => { if (S.audio === a) S.narr.done = true; });
       a.addEventListener('error', () => { if (S.audio === a) { S.audio = null; } }); // fall back to the timer
@@ -191,6 +191,46 @@
   }
 
   function clearSpot() { S.spotIds = null; slots = []; rings.forEach(d => { d.hidden = true; }); }
+
+  // ---------------------------------------------------------------- the voice orb
+
+  /** The orb listens to the real voice: each clip is routed through one analyser, and its
+   *  frequencies shape the ring. The audio context is made on the first click (a browser allows
+   *  sound only after one); without it the orb still moves, on a gentle rhythm. */
+  function hear(a) {
+    try {
+      if (!S.ac) { S.ac = new (window.AudioContext || window.webkitAudioContext)(); S.an = S.ac.createAnalyser(); S.an.fftSize = 128; S.an.connect(S.ac.destination); }
+      if (S.ac.state === 'suspended') S.ac.resume().catch(() => {});
+      S.ac.createMediaElementSource(a).connect(S.an);
+    } catch { S.an = null; }
+  }
+  const bins = new Uint8Array(64);
+  function drawOrb(time) {
+    const cv = $('g-orb'); if (!cv) return;
+    const g = cv.getContext('2d'), size = cv.width, mid = size / 2;
+    const color = getComputedStyle(cv).color;
+    g.clearRect(0, 0, size, size);
+    let levels = null;
+    if (S.an && S.audio && !S.audio.paused) { S.an.getByteFrequencyData(bins); if (bins.some(v => v > 0)) levels = Array.from(bins, v => v / 255); }
+    if (!levels) {
+      const talking = S.active && S.playing && S.narr && !S.narr.done;   // muted still talks: the orb keeps moving
+      levels = Array.from(bins, (_, i) => talking ? 0.35 + 0.3 * Math.abs(Math.sin(time / 180 + i * 0.7) * Math.sin(time / 310 + i)) : 0.08 + 0.05 * Math.sin(time / 900));
+    }
+    const loud = levels.reduce((a, b) => a + b, 0) / levels.length;
+    const core = size * 0.22 + loud * size * 0.07;
+    g.lineCap = 'round'; g.strokeStyle = color; g.lineWidth = 2.4; g.shadowColor = color; g.shadowBlur = 12;
+    const bars = 48;
+    for (let i = 0; i < bars; i++) {
+      const level = levels[(i < bars / 2 ? i : bars - i) % levels.length];
+      const ang = (i / bars) * Math.PI * 2 - Math.PI / 2, inner = core + 8, outer = inner + 4 + level * size * 0.16;
+      g.globalAlpha = 0.35 + level * 0.65;
+      g.beginPath(); g.moveTo(mid + Math.cos(ang) * inner, mid + Math.sin(ang) * inner); g.lineTo(mid + Math.cos(ang) * outer, mid + Math.sin(ang) * outer); g.stroke();
+    }
+    g.globalAlpha = 1; g.shadowBlur = 28;
+    const fill = g.createRadialGradient(mid - core * 0.35, mid - core * 0.4, core * 0.1, mid, mid, core);
+    fill.addColorStop(0, '#e9fffb'); fill.addColorStop(0.45, color); fill.addColorStop(1, 'rgba(0, 40, 36, 0.9)');
+    g.fillStyle = fill; g.beginPath(); g.arc(mid, mid, core, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
+  }
 
   /** The caption, one span per word, so the word being spoken can be lit as the voice reaches it.
    *  `say` is what is spoken; `text` is what is shown, when they differ. */
@@ -272,7 +312,7 @@
   function tick(now) {
     S.raf = requestAnimationFrame(tick);
     const dt = Math.min(100, now - S.last); S.last = now;
-    drawSpot(dt); if (S.active && !S.finished) follow();
+    drawSpot(dt); drawOrb(now); if (S.active && !S.finished) follow();
     if (!S.active || !S.playing || S.finished) return;
     if (S.note && now > S.noteUntil) { S.note = ''; $('g-note').textContent = ''; }
     const c = S.cur;
@@ -350,6 +390,7 @@
     const g = document.createElement('section');
     g.id = 'guide'; g.className = 'guide'; g.setAttribute('aria-label', 'Tour guide');
     g.innerHTML = `
+      <canvas class="g-orb" id="g-orb" width="168" height="168" aria-hidden="true"></canvas>
       <div class="g-top"><span class="g-title" id="g-title"></span><span class="g-note" id="g-note" role="status"></span></div>
       <p class="g-say" id="g-say" aria-live="polite"></p>
       <div class="g-bar">
