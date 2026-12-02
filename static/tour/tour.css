@@ -192,3 +192,7 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 .w-tile .wt-name { white-space: nowrap; }
 .thread:has(> .welcome) { display: flex; flex-direction: column; justify-content: center; }
 .thread > .welcome { width: 100%; }
+
+/* On a full-size window the card scales up with the screen, so it keeps its proportion to the pane. */
+@media (min-width: 1280px) and (min-height: 700px) { .welcome { zoom: 1.3; } }
+@media (min-width: 1700px) and (min-height: 940px) { .welcome { zoom: 1.5; } }
