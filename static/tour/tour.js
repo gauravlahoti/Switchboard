@@ -486,7 +486,6 @@
         <g class="chip chip-jev"><rect x="378" y="22" width="130" height="32" rx="16"/><text x="443" y="42">${jevMs ? secs(jevMs) : '0.4 s'} · ${usd(jevOne || 0.00003, 5)}</text></g>
         <g class="chip chip-llm"><rect x="378" y="96" width="130" height="32" rx="16"/><text x="443" y="116">${gemMs ? secs(gemMs) : '4 s'} · ${usd(gemOne || 0.0007, 4)}</text></g>
         <g class="hum"><circle cx="562" cy="112" r="17"/><circle cx="562" cy="106" r="4.5"/><path d="M553 121c1-5 4-7 9-7s8 2 9 7"/></g>
-        <text class="lb lb-hum lb-if" x="528" y="84">IF RISKY</text>
         <text class="lb lb-hum" x="562" y="146">PERSON APPROVES</text>
       </svg>
       <div class="w-cuts">${['highlight', 'full'].map(tile).join('')}</div>
