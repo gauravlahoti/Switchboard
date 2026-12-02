@@ -290,3 +290,12 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
   .w-cuts { margin-top: 12px; }
 }
 @media (max-width: 900px) { .tour-only .graph-title { display: none; } }
+/* Small phones (360 to 400 px wide): a little more room for the longest caption, a touch smaller text. */
+@media (max-width: 400px) {
+  :root { --dock-h: 226px; }
+  .guide .g-say { font-size: 12.2px; height: 7.9em; }
+  .welcome { padding-top: 6px; padding-bottom: 10px; }
+  .welcome h1 { font-size: 26px; }
+  .w-tile { padding: 8px 11px; }
+}
+@media (max-width: 900px) { .tour-only .dock > .tour-note { left: 14px; right: 14px; width: auto; max-width: none; padding: 0 !important; } }

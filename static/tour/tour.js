@@ -511,7 +511,15 @@
     return w;
   }
 
+  /** On a phone the graph is wider than its pane: start with it centred, not pushed to one side. */
+  function centreGraphPhone() {
+    if (!matchMedia('(max-width: 900px)').matches) return;
+    const sc = document.querySelector('.graph-scroll'); if (!sc) return;
+    sc.scrollLeft = Math.max(0, (sc.scrollWidth - sc.clientWidth) / 2); sc.scrollTop = 0;
+  }
+
   function showWelcome() {
+    centreGraphPhone();
     if (!document.body.classList.contains('tour-only') || S.active) return;
     if (thread.children.length) return;
     thread.appendChild(welcomeCard(null));
