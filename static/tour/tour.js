@@ -356,7 +356,7 @@
   function tick(now) {
     S.raf = requestAnimationFrame(tick);
     const dt = Math.min(100, now - S.last); S.last = now;
-    drawSpot(dt); drawOrb(now); if (isPhone() && now - (S.lastStep || 0) > 250) { S.lastStep = now; updateStep(); } if (S.active && !S.finished) follow();
+    if (isPhone()) clearSpot(); else drawSpot(dt); drawOrb(now); if (isPhone() && now - (S.lastStep || 0) > 250) { S.lastStep = now; updateStep(); } if (S.active && !S.finished) follow();
     if (!S.active || !S.playing || S.finished) return;
     if (S.note && now > S.noteUntil) { S.note = ''; $('g-note').textContent = ''; }
     const c = S.cur;
@@ -446,7 +446,7 @@
           <button type="button" id="g-play" class="g-main"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="i-replay" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
           <button type="button" id="g-next" data-tip="Next step (right arrow)" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
           <button type="button" id="g-mute" aria-label="Sound" aria-pressed="false" data-on="1"><svg class="i-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg><svg class="i-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l4 6M21 9l-4 6"/></svg></button>
-          <button type="button" id="g-graph" class="m-only" data-tip="Full graph" aria-label="Show the full graph"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="12" r="2.2"/><circle cx="6" cy="18" r="2.2"/><path d="M8 6.5l8 4.3M8 17.5l8-4.3"/></svg></button>
+          <button type="button" id="g-graph" class="m-only" aria-label="Show the live workflow graph"><svg viewBox="0 0 24 24"><rect x="8.5" y="3" width="7" height="5" rx="1.4"/><rect x="2.5" y="16" width="7" height="5" rx="1.4"/><rect x="14.5" y="16" width="7" height="5" rx="1.4"/><path d="M12 8v4M6 16v-4h12v4"/></svg><span>Graph</span></button>
           <button type="button" id="g-exit" data-tip="Exit the tour (Esc)" aria-label="Exit the tour"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
       </div>`;
@@ -559,6 +559,7 @@
             <div><span class="ms-kind" id="ms-kind"></span><b class="ms-name" id="ms-name"></b></div></div>
           <p class="ms-read" id="ms-read"></p>
           <div class="ms-nums"><div><b id="ms-time">-</b><span>this step</span></div><div><b id="ms-cost">-</b><span>cost so far</span></div></div>
+          <div class="ms-split"><span class="ms-p s1">Decision <b id="ms-s1">$0</b></span><span class="ms-p s2">LLM <b id="ms-s2">$0</b></span></div>
         </div>`;
       const chat = document.querySelector('.chat'); chat.insertBefore(card, $('thread'));
       // Stories-style taps on the step card: left goes back, right goes on, the middle pauses.
@@ -629,6 +630,8 @@
       $('ms-time').textContent = $('s-total').textContent; $('m-step').dataset.mode = 'bill';
     }
     $('ms-cost').textContent = $('s-cost').textContent;
+    const money = id => { const t = ($(id) || {}).textContent || ''; return /\$/.test(t) ? t.replace(/^.*?(\$[\d.]+).*$/, '$1') : '$0'; };
+    $('ms-s1').textContent = money('s-s1n'); $('ms-s2').textContent = money('s-s2n');
     // The cost pills in the header show only the money: "$0.000072", not "2 calls · $0.000072".
     document.querySelectorAll('.metrics .metric small').forEach(sm => { const t = sm.textContent.replace(/^\d+ calls? · /, ''); if (t !== sm.textContent) sm.textContent = t; });
     document.querySelectorAll('#ms-rail li').forEach(li => li.classList.toggle('on', li.dataset.id === nodeId));

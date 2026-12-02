@@ -447,3 +447,25 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
   body.tour-only .g-btns button { width: 36px; height: 36px; }
   body.tour-only .g-btns .g-main { width: 42px; height: 42px; }
 }
+
+@media (max-width: 700px) and (orientation: portrait) {
+  /* a slim top bar: one row, no cost pills (the step card carries them) */
+  body.tour-only header { padding: 16px 12px 6px; grid-template-rows: auto; gap: 8px; }
+  body.tour-only header .metrics { display: none; }
+  body.tour-only header .brand small { font-size: 12px; }
+  body.tour-only header .brand .mark { width: 22px; height: 22px; }
+  body.tour-only .id-btn { height: 30px; }
+  body.tour-only .theme { transform: scale(.9); }
+
+  .ms-split { display: flex; gap: 8px; margin-top: 10px; }
+  .ms-p { font: 11.5px/1 var(--mono); color: var(--muted); padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px; }
+  .ms-p b { font-weight: 600; margin-left: 3px; }
+  .ms-p.s1 { color: var(--jev); border-color: color-mix(in srgb, var(--jev) 35%, var(--line)); }
+  .ms-p.s2 { color: var(--llm); border-color: color-mix(in srgb, var(--llm) 35%, var(--line)); }
+
+  /* the graph button says what it is: a pill with a workflow icon and a word */
+  body.tour-only .g-btns #g-graph { width: auto; padding: 0 12px 0 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; color: var(--jev); border-color: color-mix(in srgb, var(--jev) 40%, var(--line)); }
+  #g-graph span { font: 600 12px/1 var(--sans); }
+  #g-graph svg { width: 16px; height: 16px; }
+  :root { --sheet-h: 120px; }
+}
