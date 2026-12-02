@@ -578,9 +578,10 @@
         if (!isPhone() || !document.body.classList.contains('m-run')) return;
         cancelAnimationFrame(S.mraf);
         S.mraf = requestAnimationFrame(() => {
-          const kids = [...th0.children].filter(c => c.offsetHeight > 40);
+          const kids = [...th0.children].filter(c => c.textContent.trim().length > 20);   // real content, whether or not it is on screen
           const last = kids[kids.length - 1]; if (!last) return;
-          th0.scrollTop = last.getBoundingClientRect().top - th0.getBoundingClientRect().top + th0.scrollTop - 6;
+          th0.querySelectorAll(':scope > .m-latest').forEach(e => e.classList.remove('m-latest')); last.classList.add('m-latest');
+          th0.scrollTop = last.getBoundingClientRect().top - th0.getBoundingClientRect().top + th0.scrollTop - 14;
         });
       });
       S.mo.observe(th0, { childList: true, subtree: true });

@@ -411,7 +411,7 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
   .metrics .metric small { font-size: 11px; }
 
   /* only the newest result block and its follow-up are shown */
-  body.m-run .thread > :not(:nth-last-child(-n+2)) { display: none; }
+  body.m-run .thread:has(> .m-latest) > :not(.m-latest):not(.m-latest ~ *) { display: none; }
   .tour-live .thread { scroll-behavior: auto; scroll-padding-top: 6px; }
   .m-step { position: relative; z-index: 2; }
 }
@@ -468,4 +468,17 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
   #g-graph span { font: 600 12px/1 var(--sans); }
   #g-graph svg { width: 16px; height: 16px; }
   :root { --sheet-h: 120px; }
+}
+
+/* PHONE step card, simplified: the step's icon, kind and name, and how long it took. Nothing else. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .m-step { grid-template-columns: 1fr; padding: 12px 14px; }
+  .ms-rail, .ms-read, .ms-split, .ms-nums > div:nth-child(2) { display: none; }
+  .ms-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .ms-head { flex: 1; min-width: 0; }
+  .ms-ico { width: 40px; height: 40px; }
+  .ms-name { font-size: 20px; }
+  .ms-nums { margin: 0; }
+  .ms-nums b { font-size: 22px; white-space: nowrap; }
+  .ms-nums span { display: block; text-align: right; }
 }
