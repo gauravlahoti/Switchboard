@@ -257,7 +257,7 @@
   /** On a phone the graph is bigger than its pane and the metric row scrolls sideways, so each step
    *  brings what it talks about into view: the node centred in the graph, the stat tile into the row. */
   function framePhone(ids) {
-    if (!matchMedia('(max-width: 900px)').matches || !ids) return;
+    if (!matchMedia('(max-width: 900px)').matches || !ids || (isPhone() && !document.body.classList.contains('m-graph'))) return;
     const first = $([].concat(ids)[0]); if (!first) return;
     setTimeout(() => {
       const card = first.querySelector && first.querySelector('rect.card');
@@ -308,7 +308,7 @@
     renderSay(beat);
     document.querySelectorAll('#g-ticks li').forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'now' : ''; });
     spot(beat.spot || null);
-    framePhone(beat.spot);
+    framePhone(beat.spot); updateStep();
     const chip = document.querySelector('.id-btn'); if (chip) chip.classList.toggle('tour-pulse', beat.pulse === 'me');   // the header chip says who is asking
   }
 
@@ -354,7 +354,7 @@
   function tick(now) {
     S.raf = requestAnimationFrame(tick);
     const dt = Math.min(100, now - S.last); S.last = now;
-    drawSpot(dt); drawOrb(now); if (S.active && !S.finished) follow();
+    drawSpot(dt); drawOrb(now); if (isPhone() && now - (S.lastStep || 0) > 250) { S.lastStep = now; updateStep(); } if (S.active && !S.finished) follow();
     if (!S.active || !S.playing || S.finished) return;
     if (S.note && now > S.noteUntil) { S.note = ''; $('g-note').textContent = ''; }
     const c = S.cur;
@@ -421,7 +421,7 @@
   function exit() {
     S.active = false; S.playing = false; stopAudio(); cancelAnimationFrame(S.raf);
     replaying = false; running = false; restoreMe(); clearStage(); resetGraph(); resetStats(); $('wf').classList.remove('running');
-    S.cur = null; document.body.classList.remove('tour-live'); clearSpot(); document.querySelector('.id-btn')?.classList.remove('tour-pulse');
+    S.cur = null; document.body.classList.remove('tour-live', 'm-run', 'm-graph'); clearSpot(); document.querySelector('.id-btn')?.classList.remove('tour-pulse');
     const g = $('guide'); if (g) g.remove();
     showWelcome();
   }
@@ -444,12 +444,14 @@
           <button type="button" id="g-play" class="g-main"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="i-replay" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
           <button type="button" id="g-next" data-tip="Next step (right arrow)" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
           <button type="button" id="g-mute" aria-label="Sound" aria-pressed="false" data-on="1"><svg class="i-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg><svg class="i-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l4 6M21 9l-4 6"/></svg></button>
+          <button type="button" id="g-graph" class="m-only" data-tip="Full graph" aria-label="Show the full graph"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="12" r="2.2"/><circle cx="6" cy="18" r="2.2"/><path d="M8 6.5l8 4.3M8 17.5l8-4.3"/></svg></button>
           <button type="button" id="g-exit" data-tip="Exit the tour (Esc)" aria-label="Exit the tour"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
       </div>`;
     $('dock').appendChild(g);   // the dock is a fixed-height slot under the console; nothing around it moves
     $('g-play').addEventListener('click', toggle);
     $('g-restart').addEventListener('click', restart);
+    $('g-graph').addEventListener('click', () => toggleGraphSheet());
     $('g-prev').addEventListener('click', prev);
     $('g-next').addEventListener('click', next);
     $('g-mute').addEventListener('click', () => setMuted(!muted));
@@ -535,10 +537,94 @@
     gotoBeat(0);
   }
 
+
+  // ---------------------------------------------------------------- the phone presentation
+  // On a phone (portrait) the same run is shown as a story: one big step card, the latest result
+  // under it, captions and thumb controls in a bottom sheet. The events, the replay and the audio
+  // are exactly the ones the desktop uses; only the way they are laid out changes.
+
+  const phoneQuery = matchMedia('(max-width: 700px) and (orientation: portrait)');
+  const isPhone = () => phoneQuery.matches;
+
+  function buildPhone() {
+    if (!$('m-step')) {
+      const card = document.createElement('section');
+      card.id = 'm-step'; card.className = 'm-step'; card.setAttribute('aria-live', 'polite');
+      card.innerHTML = `
+        <ol class="ms-rail" id="ms-rail" aria-hidden="true">${(typeof NODES !== 'undefined' ? NODES : []).map(n => `<li data-id="${n.id}"></li>`).join('')}</ol>
+        <div class="ms-main">
+          <div class="ms-head"><svg class="ms-ico" id="ms-ico" viewBox="14 14 40 40" aria-hidden="true"></svg>
+            <div><span class="ms-kind" id="ms-kind"></span><b class="ms-name" id="ms-name"></b></div></div>
+          <p class="ms-read" id="ms-read"></p>
+          <div class="ms-nums"><div><b id="ms-time">-</b><span>this step</span></div><div><b id="ms-cost">-</b><span>cost so far</span></div></div>
+        </div>`;
+      const chat = document.querySelector('.chat'); chat.insertBefore(card, $('thread'));
+      // Stories-style taps on the step card: left goes back, right goes on, the middle pauses.
+      card.addEventListener('click', e => {
+        if (!S.active) return;
+        const x = (e.clientX - card.getBoundingClientRect().left) / card.getBoundingClientRect().width;
+        if (x < 0.33) prev(); else if (x > 0.66) next(); else toggle();
+      });
+      const back = document.createElement('div'); back.id = 'm-backdrop'; back.className = 'm-backdrop';
+      back.addEventListener('click', () => toggleGraphSheet(false)); document.body.appendChild(back);
+    }
+    // The dark switch lives in the header on a phone (the graph pane it sits in is a sheet).
+    const th = $('theme'), hd = document.querySelector('header .idsw');
+    if (th && hd && th.parentElement !== hd.parentElement) hd.parentElement.insertBefore(th, hd);
+    // Short labels on the two cost pills.
+    const ml = document.querySelectorAll('.metrics .metric .m-l');
+    if (ml[0]) ml[0].lastChild.textContent = 'Decision'; if (ml[1]) ml[1].lastChild.textContent = 'LLM';
+  }
+
+  function unbuildPhone() {
+    document.body.classList.remove('m-graph');
+    const th = $('theme'), gw = document.querySelector('.graph-wrap');
+    if (th && gw && th.parentElement !== gw) gw.appendChild(th);
+    const ml = document.querySelectorAll('.metrics .metric .m-l');
+    if (ml[0]) ml[0].lastChild.textContent = ' · System 1'.replace(' · System 1', 'Jev · System 1');
+    if (ml[1]) ml[1].lastChild.textContent = 'Gemini · System 2';
+  }
+
+  function toggleGraphSheet(force) {
+    const on = force === undefined ? !document.body.classList.contains('m-graph') : force;
+    document.body.classList.toggle('m-graph', on);
+    setTimeout(() => { window.dispatchEvent(new Event('resize')); const f = $('z-fit'); if (on && f) f.click(); }, 420);
+  }
+
+  /** Fill the step card from the node the step is about (its icon, kind, name, line and time). */
+  function updateStep() {
+    if (!isPhone() || !$('m-step')) return;
+    const beat = S.seq && S.seq[S.beat]; if (!beat) return;
+    const ids = beat.spot ? [].concat(beat.spot) : [];
+    const nodeId = ids.find(id => typeof NODES !== 'undefined' && NODES.some(n => n.id === id));
+    const g = nodeId && $(nodeId);
+    document.body.classList.toggle('m-run', !!beat.run);
+    if (g) {
+      const t = q => (g.querySelector(q) || {}).textContent || '';
+      $('ms-kind').textContent = t('.kind'); $('ms-name').textContent = t('.name'); $('ms-read').textContent = t('.read');
+      $('ms-time').textContent = t('.tm text') || '…';
+      const skip = new Set(['halo', 'card', 'live', 'kind', 'name', 'read', 'think', 'tm', 'badge']);
+      $('ms-ico').innerHTML = [...g.children].filter(c => c.tagName !== 'title' && !skip.has(c.getAttribute('class') || '')).map(c => c.outerHTML).join('');
+      $('ms-step-mode') && 0;
+      const mode = g.getAttribute('data-mode') || '';
+      $('m-step').dataset.mode = g.classList.contains('s2') ? 's2' : /rule|fixed/i.test(mode) ? 'rule' : /human|person|review/i.test(mode) ? 'human' : 's1';
+    } else if (ids.some(id => /^s-/.test(id))) {
+      $('ms-kind').textContent = 'THE BILL'; $('ms-name').textContent = 'Cost and time'; $('ms-read').textContent = 'Decision and LLM, side by side.';
+      $('ms-time').textContent = $('s-total').textContent; $('m-step').dataset.mode = 'bill';
+    }
+    $('ms-cost').textContent = $('s-cost').textContent;
+    // The cost pills in the header show only the money: "$0.000072", not "2 calls · $0.000072".
+    document.querySelectorAll('.metrics .metric small').forEach(sm => { const t = sm.textContent.replace(/^\d+ calls? · /, ''); if (t !== sm.textContent) sm.textContent = t; });
+    document.querySelectorAll('#ms-rail li').forEach(li => li.classList.toggle('on', li.dataset.id === nodeId));
+  }
+
+  phoneQuery.addEventListener('change', () => { if (isPhone()) buildPhone(); else unbuildPhone(); window.dispatchEvent(new Event('resize')); });
+
   window.SBTour = { start, exit, toggle, state: S, load, showWelcome };
 
   document.addEventListener('DOMContentLoaded', () => {
     const go = $('tour-start'); if (go) go.addEventListener('click', () => start('highlight'));
+    if (isPhone()) buildPhone();
     // The welcome card shows once the page has decided it is a tour; ?tour starts it for testing.
     const wait = setInterval(() => {
       if (document.body.classList.contains('tour-only')) { clearInterval(wait); load().then(showWelcome).catch(() => showWelcome()); }

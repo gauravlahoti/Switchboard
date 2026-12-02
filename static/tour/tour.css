@@ -299,3 +299,94 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
   .w-tile { padding: 8px 11px; }
 }
 @media (max-width: 900px) { .tour-only .dock > .tour-note { left: 14px; right: 14px; width: auto; max-width: none; padding: 0 !important; } }
+
+/* ======================================================================================================
+   PHONE (portrait, up to 700px): the tour as a story. Status strip on top, one big step card, the
+   latest result under it, a bottom sheet with the caption and the thumb controls. The full graph opens
+   as a sheet. These rules come last on purpose: they replace the earlier squeezed-console phone rules.
+   ====================================================================================================== */
+.m-only, .m-step, .m-backdrop, .g-btns .m-only { display: none; }
+@media (max-width: 700px) and (orientation: portrait) {
+  :root { --tf: 13px; --sheet-h: 270px; }
+  .m-only, .g-btns .m-only { display: grid; }
+
+  /* the status strip: wordmark, the person asking, the two cost pills */
+  body.tour-only { grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+  header { padding: 14px 12px 8px; gap: 8px; row-gap: 8px; flex-wrap: wrap; align-items: center; }
+  header .product, header .tagline { display: none; }
+  .brand small { font-size: 12px; }
+  .idsw { margin-left: auto; }
+  .tour-only .theme { position: static; order: 3; margin: 0; }
+  .id-btn { height: 32px; }
+  .metrics { order: 5; width: 100%; margin: 0; display: flex; gap: 8px; overflow: visible; border: 0; background: none; box-shadow: none; }
+  .metrics .metric { flex: 1 1 0; display: flex; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; }
+  .metrics .metric:nth-child(n+3) { display: none; }
+  .metrics .metric output { display: none; }
+  .metrics .metric .m-l { font-size: 10.5px; letter-spacing: .08em; }
+  .metrics .metric small { display: inline; font-size: 11px; white-space: nowrap; }
+
+  /* the stage */
+  .tour-only main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); }
+  .split { display: none; }
+  .tour-only .chat { display: flex; flex-direction: column; min-height: 0; }
+  .tour-live .thread { padding-bottom: calc(var(--sheet-h) + 10px); }
+  .welcome .w-mark, .w-lanes { display: block; }
+  .w-lanes { width: min(100%, 320px); }
+  .welcome .w-sub { display: block; font-size: 12.5px; }
+  .welcome h1 { font-size: 30px; } .welcome .w-tag { font-size: 18px; }
+  .w-cuts { grid-template-columns: 1fr; width: 100%; gap: 10px; }
+  .tour-only .dock > .tour-note { display: none; }
+
+  /* the step card */
+  body.tour-live.m-run .m-step { display: grid; }
+  .m-step { grid-template-columns: 14px 1fr; gap: 12px; margin: 10px 12px 0; padding: 14px 14px 12px 12px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 18px; box-shadow: 0 10px 30px -22px color-mix(in srgb, var(--text) 40%, transparent); -webkit-tap-highlight-color: transparent; }
+  .ms-rail { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; position: relative; }
+  .ms-rail::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 50%; width: 2px; translate: -50% 0; background: var(--line-strong); }
+  .ms-rail li { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+  .ms-rail li.on { background: var(--jev); box-shadow: 0 0 0 4px color-mix(in srgb, var(--jev) 22%, transparent); }
+  .m-step[data-mode="s2"] .ms-rail li.on { background: var(--llm); box-shadow: 0 0 0 4px color-mix(in srgb, var(--llm) 22%, transparent); }
+  .m-step[data-mode="human"] .ms-rail li.on { background: var(--hitl); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hitl) 22%, transparent); }
+  .ms-head { display: flex; align-items: center; gap: 12px; }
+  .ms-ico { width: 46px; height: 46px; flex: none; }
+  .ms-ico .tile { fill: var(--jev-s); } .ms-ico .ico { fill: var(--jev); }
+  .m-step[data-mode="s2"] .ms-ico .tile { fill: var(--llm-s); }
+  .ms-kind { display: block; font: 600 10.5px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--jev); }
+  .m-step[data-mode="s2"] .ms-kind { color: var(--llm); } .m-step[data-mode="human"] .ms-kind { color: var(--hitl); } .m-step[data-mode="rule"] .ms-kind { color: var(--muted); }
+  .ms-name { display: block; font: 700 22px/1.15 var(--sans); letter-spacing: -.02em; color: var(--text); }
+  .ms-read { margin: 8px 0 0; font: 12.5px/1.35 var(--mono); color: var(--muted); }
+  .ms-nums { display: flex; gap: 22px; margin-top: 10px; }
+  .ms-nums b { display: block; font: 700 24px/1.1 var(--sans); letter-spacing: -.02em; color: var(--text); }
+  .ms-nums span { font: 11px var(--mono); color: var(--muted); }
+
+  /* the sheet at the bottom: caption, orb, thumb controls */
+  body.tour-only { padding-bottom: 0; }
+  .tour-only .dock { position: fixed; left: 0; right: 0; bottom: 0; top: auto; height: var(--sheet-h); transform: translateY(108%); transition: transform .4s cubic-bezier(.22, 1, .36, 1); z-index: 60; border-radius: 20px 20px 0 0; border: 1px solid var(--line); border-bottom: 0; box-shadow: 0 -14px 40px -24px color-mix(in srgb, var(--text) 45%, transparent); background: var(--elev); }
+  .tour-live .dock { transform: none; }
+  .dock > .guide { padding: 0 14px calc(8px + env(safe-area-inset-bottom)); }
+  .guide .g-ticks { position: fixed; top: 6px; left: 10px; right: 10px; z-index: 95; gap: 3px; }
+  .guide .g-ticks li { height: 3px; border-radius: 3px; margin: 0; }
+  .guide .g-say { height: 7em; font-size: 13.2px; line-height: 1.4; }
+  .guide .g-btns { justify-content: space-between; }
+  .g-btns button { width: 40px; height: 40px; }
+  .g-btns .g-main { width: 48px; height: 48px; }
+  .g-btns button[data-tip]::after { display: none; }
+
+  /* the full graph as a sheet */
+  .tour-only .graph-pane { display: flex; position: fixed; left: 0; right: 0; bottom: 0; height: 66dvh; z-index: 90; border-radius: 20px 20px 0 0; overflow: hidden; transform: translateY(110%); transition: transform .4s cubic-bezier(.22, 1, .36, 1); border: 1px solid var(--line-strong); }
+  body.m-graph .graph-pane { transform: none; }
+  .tour-only .graph-title { display: block; }
+  .tour-only .zoom { display: flex; }
+  body.m-graph .m-backdrop { display: block; position: fixed; inset: 0; z-index: 85; background: color-mix(in srgb, var(--text) 35%, transparent); }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .tour-only .theme { position: relative; }
+  .thread:has(> .welcome) { justify-content: flex-start; padding-top: 3vh; }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  /* only the newest result is shown under the step card; the story moves on, it does not pile up */
+  body.m-run .thread > :not(:last-child) { display: none; }
+  .tour-only .theme { align-self: center; }
+  :root { --sheet-h: 258px; }
+  .metrics .metric small:empty { display: none; }
+}

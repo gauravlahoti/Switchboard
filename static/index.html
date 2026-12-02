@@ -15,7 +15,7 @@
 <meta property="og:description" content="An IT service desk agent with fast decisions (a Decision model) and deep reasoning (an LLM). Watch a recorded run, step by step.">
 <meta property="og:url" content="https://switchboard.gauravlahoti.dev/">
 <meta name="theme-color" content="#f5f6f5">
-<link rel="stylesheet" href="/static/tour/tour.css?v=55">
+<link rel="stylesheet" href="/static/tour/tour.css?v=59">
 <script>
 (function () {
   // Light is the default, for visitors and for every recording. A saved choice, or ?theme=dark, still wins.
@@ -608,7 +608,7 @@ header { flex-wrap: wrap; row-gap: 4px; }
     <div class="graph-wrap">
       <div class="graph-title"><b>Agentic workflow</b><span>Google ADK graph</span></div>
       <div class="graph-scroll">
-      <svg id="wf" viewBox="-9 0 810 728" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Triage workflow graph. Nodes can be dragged.">
+      <svg id="wf" viewBox="-9 0 866 728" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Triage workflow graph. Nodes can be dragged.">
         <defs>
           <marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1L7 4L1 7z" fill="#c4c4bc"/></marker>
           <marker id="ah-on" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1L7 4L1 7z" fill="#0b7f70"/></marker>
@@ -730,7 +730,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- graph ---------- */
 const NS = 'http://www.w3.org/2000/svg';
-const W = 230, H = 68, PITCH = 128, TOP = 24, COL = { l: 15, c: 285, r: 555 }, GAP = PITCH - H, EXTRA = 52;
+const W = 230, H = 68, PITCH = 128, TOP = 24, COL = { l: 15, c: 285, r: 611 }, GAP = PITCH - H, EXTRA = 52;
 const MODE = {
   rule:  { tag: 'FIXED RULE',            tip: 'Fixed rule: the same input always gives the same answer' },
   fast:  { tag: 'SYSTEM 1',  tip: 'Fast read (System 1): an instant judgment with probabilities, powered by Jev' },
@@ -752,7 +752,7 @@ const NODES = [
 const MODE_OF = Object.fromEntries(NODES.map(n => [n.id, n.mode]));
 const DEF = Object.fromEntries(NODES.map(n => [n.id, n.xy ? { x: n.xy[0], y: n.xy[1] } : { x: COL[n.c], y: TOP + n.r * PITCH + (n.r >= 2 ? EXTRA : 0) + (n.r >= 3 ? EXTRA : 0) }]));
 const SIZE = Object.fromEntries(NODES.map(n => [n.id, { w: n.w || W, h: n.h || H }]));
-let saved = {}; try { saved = JSON.parse(store.get('pos8') || '{}'); } catch {}
+let saved = {}; try { saved = JSON.parse(store.get('pos9') || '{}'); } catch {}
 const GEO = Object.fromEntries(NODES.map(n => {
   const s = saved[n.id];
   return [n.id, s && Number.isFinite(s.x) && Number.isFinite(s.y) ? { x: s.x, y: s.y } : { ...DEF[n.id] }];
@@ -774,8 +774,8 @@ const EDGES = [
   { id:'e-und-reply',  pts: () => [pBot('n-understand'), [cx('n-understand'), eb('n-understand')], [cx('n-reply'), eb('n-understand')], pTop('n-reply')] },
   { id:'e-und-spec',   pts: () => [pBot('n-understand'), [cx('n-understand'), eb('n-understand')], [cx('n-hold') + 28, eb('n-understand')], topAt('n-hold', 28)] },
   // a side trip the agent takes before a write tool, out on the top line and back on the bottom one
-  { id:'e-handle-gate', s2: true, pts: () => [[pRight('n-handle')[0], GEO['n-handle'].y + 22], [pLeft('n-gate')[0], GEO['n-gate'].y + 22]] },
-  { id:'e-gate-handle', s2: true, pts: () => [[pLeft('n-gate')[0], GEO['n-gate'].y + 46], [pRight('n-handle')[0], GEO['n-handle'].y + 46]] },
+  { id:'e-handle-gate', s2: true, pts: () => [[pRight('n-handle')[0], GEO['n-handle'].y + 20], [pLeft('n-gate')[0], GEO['n-gate'].y + 20]] },
+  { id:'e-gate-handle', s2: true, pts: () => [[pLeft('n-gate')[0], GEO['n-gate'].y + 48], [pRight('n-handle')[0], GEO['n-handle'].y + 48]] },
 ];
 const PILLS = [['l-hold','hold','n-guard','n-hold'], ['l-pass','proceed','n-guard','n-understand'], ['l-blk','decline','n-guard','n-block'], ['l-spec','specialist','n-understand','n-hold'], ['l-handle','agent','n-understand','n-plan'], ['l-reply','quick reply','n-understand','n-reply']];
 
@@ -951,12 +951,12 @@ function gateClose(label, ms) {
     d.el.parentNode.setAttribute('transform', `translate(${GEO[d.id].x} ${GEO[d.id].y})`);
     layoutEdges(); layoutPills();
   });
-  const end = () => { if (!d) return; d.el.classList.remove('drag'); d = null; store.set('pos8', JSON.stringify(GEO)); };
+  const end = () => { if (!d) return; d.el.classList.remove('drag'); d = null; store.set('pos9', JSON.stringify(GEO)); };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
   document.querySelector('.graph-scroll').addEventListener('dblclick', e => {
     if (e.target.closest('.node')) return;
     NODES.forEach(n => { GEO[n.id] = { ...DEF[n.id] }; });
-    store.del('pos8'); store.del('gw2'); $('main').style.removeProperty('--gw'); fitGraph();
+    store.del('pos9'); store.del('gw2'); $('main').style.removeProperty('--gw'); fitGraph();
     layoutNodes(); layoutEdges(); layoutPills();
   });
 })();
@@ -1589,6 +1589,6 @@ $('owner-form').addEventListener('submit', async e => {
 });
 initMode().then(showOwnerForm);
 </script>
-<script src="/static/tour/tour.js?v=54"></script>
+<script src="/static/tour/tour.js?v=57"></script>
 </body>
 </html>
