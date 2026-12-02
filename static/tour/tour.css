@@ -223,3 +223,5 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 .w-cuts { zoom: .8; }
 
 .w-tag .t-fast, .w-tag .t-slow { font-weight: 650; }
+
+.welcome .w-sub { font-size: max(11px, calc(11.5px * var(--u))); }
