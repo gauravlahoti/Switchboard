@@ -462,6 +462,8 @@
     const usd = (v, d) => '$' + v.toFixed(d);
     const secs = ms => ms >= 1000 ? (ms / 1000).toFixed(1) + ' s' : Math.round(ms) + ' ms';
     const approvals = ev.filter(e => e.type === 'approval_result').length;
+    const gated = (ev.find(e => e.type === 'safety') || {}).tool;
+    const what = gated === 'reset_password' ? 'password reset' : gated ? gated.replace(/_/g, ' ') : 'change';
     const stat = (v, l) => `<li><b>${v}</b><span>${l}</span></li>`;
     const tile = k => {
       const c = tour.cuts[k], on = active ? k === active : k === 'highlight';
@@ -480,7 +482,7 @@
       <svg class="w-lanes" viewBox="0 0 600 150" role="img" aria-label="One request splits into a fast lane for Jev and a slower lane for Gemini, then a person approves">
         <path class="ln ln-jev" d="M96 75 C132 75 132 38 168 38 H372"/>
         <path class="ln ln-llm" d="M96 75 C132 75 132 112 168 112 H372"/>
-        <path class="ln ln-hum" d="M500 112 H540"/>
+        <path class="ln ln-hum" d="M514 112 H536"/><path class="ah-hum" d="M534 106.5 L544 112 L534 117.5"/>
         <text class="lb lb-jev" x="168" y="22">JEV · SYSTEM 1</text>
         <text class="lb lb-llm" x="168" y="136">GEMINI · SYSTEM 2</text>
         <circle class="req" cx="96" cy="75" r="7"/>
@@ -494,7 +496,7 @@
         ${stat(tot.total_ms ? secs(tot.total_ms) : '–', 'end to end')}
         ${stat(`${tot.jev_calls || 0} Jev calls`, tot.jev_cost_usd ? usd(tot.jev_cost_usd, 5) : '–')}
         ${stat(`${tot.gemini_calls || 0} Gemini calls`, tot.gemini_cost_usd ? usd(tot.gemini_cost_usd, 4) : '–')}
-        ${stat(`${approvals || 1} human approval`, 'for the write')}
+        ${stat(`${approvals || 1} human approval`, `before the ${what.split(' ').pop()}`)}
       </ul>
       <div class="w-cuts">${['highlight', 'full'].map(tile).join('')}</div>
       <p class="w-meta">${active ? 'Pick the other tour to switch.' : 'Sound on for the narration. Space pauses, the arrow keys skip.'}</p>`;

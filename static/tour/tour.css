@@ -94,6 +94,7 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 .w-lanes .ln-jev { stroke: color-mix(in srgb, var(--jev) 45%, var(--surface)); }
 .w-lanes .ln-llm { stroke: color-mix(in srgb, var(--llm) 45%, var(--surface)); stroke-dasharray: 2 7; }
 .w-lanes .ln-hum { stroke: color-mix(in srgb, var(--hitl) 55%, var(--surface)); }
+.w-lanes .ah-hum { fill: none; stroke: color-mix(in srgb, var(--hitl) 70%, var(--surface)); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .w-lanes .lb { font: 600 9.5px var(--mono); letter-spacing: .1em; }
 .w-lanes .lb-jev { fill: var(--jev); } .w-lanes .lb-llm { fill: var(--llm); } .w-lanes .lb-hum { fill: var(--hitl); text-anchor: middle; }
 .w-lanes .req { fill: var(--text); }
