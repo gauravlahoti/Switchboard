@@ -15,7 +15,7 @@
 <meta property="og:description" content="An IT service desk agent that keeps fast judgment (Jev) and slow reasoning (Gemini) apart. Watch a recorded run, step by step.">
 <meta property="og:url" content="https://switchboard.gauravlahoti.dev/">
 <meta name="theme-color" content="#f5f6f5">
-<link rel="stylesheet" href="/static/tour/tour.css?v=31">
+<link rel="stylesheet" href="/static/tour/tour.css?v=32">
 <script>
 (function () {
   // Light is the default, for visitors and for every recording. A saved choice, or ?theme=dark, still wins.
@@ -964,7 +964,8 @@ function gateClose(label, ms) {
 (() => {
   const split = $('split'), main = $('main');
   const set = px => { px = Math.max(300, Math.min(innerWidth - 380, px)); main.style.setProperty('--gw', px + 'px'); return px; };
-  const saved = +store.get('gw2'); if (saved) set(saved);
+  // A tour visitor always starts from the default split; a saved drag is for the owner's own console.
+  const saved = document.body.classList.contains('tour-only') ? 0 : +store.get('gw2'); if (saved) set(saved);
   split.addEventListener('pointerdown', e => {
     split.setPointerCapture(e.pointerId); document.body.classList.add('dragging');
     const move = ev => set(ev.clientX - main.getBoundingClientRect().left);

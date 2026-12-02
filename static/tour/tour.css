@@ -203,3 +203,7 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 .w-meta .wm-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; }
 .w-meta .wm-keys > span { display: inline-flex; align-items: center; gap: 5px; }
 .w-meta kbd { display: inline-block; min-width: 1.6em; padding: 2px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 6px; background: var(--surface); color: var(--text); font: 600 .85em/1.2 var(--mono); text-align: center; }
+
+/* The default split while the tour plays: an even halves, so the graph keeps its size and the card and
+   the chat have room. (A visitor can still drag it; it is not remembered.) */
+.tour-only main { --gw: 50%; }
