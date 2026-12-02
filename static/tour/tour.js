@@ -489,7 +489,7 @@
       const c = tour.cuts[k], on = active ? k === active : k === 'highlight';
       const n = tour.beats.filter(b => (b.cuts || ['highlight', 'full']).includes(k)).length;
       return `<button type="button" class="w-tile${on ? ' primary' : ''}${active && k === active ? ' playing' : ''}" data-cut="${k}">
-        <span class="wt-top"><span class="wt-name">${c.label}</span><span class="wt-len">${active && k === active ? 'Playing now' : c.length.replace('About ', '').replace(' minutes', ' min')}</span></span>
+        <span class="wt-top"><span class="wt-name"><b class="wt-play" aria-hidden="true">&#9654;</b> ${c.label}</span><span class="wt-len">${active && k === active ? 'Playing now' : c.length.replace('About ', '').replace(' minutes', ' min')}</span></span>
         <span class="wt-blurb">${c.blurb || ''}</span>
         <span class="wt-ticks" aria-hidden="true">${'<i></i>'.repeat(n)}</span>
       </button>`;
@@ -499,16 +499,17 @@
       <h1>Switchboard</h1>
       <p class="w-tag"><b class="t-fast">Fast decisions.</b> <b class="t-slow">Deep reasoning.</b></p>
       <p class="w-sub">An AI agent that fixes employees' IT problems, like a locked account.</p>
-      <svg class="w-lanes" viewBox="0 0 600 150" role="img" aria-label="One request splits into a fast lane for Jev and a slower lane for Gemini, ">
+      <svg class="w-lanes" viewBox="${matchMedia('(max-width:700px) and (orientation:portrait)').matches ? '82 0 466 150' : '0 0 600 150'}" role="img" aria-label="One request splits into a fast lane for Jev and a slower lane for Gemini, ">
         <path class="ln ln-jev" d="M96 75 C132 75 132 38 168 38 H372"/>
         <path class="ln ln-llm" d="M96 75 C132 75 132 112 168 112 H372"/>
         <text class="lb lb-jev" x="168" y="22">DECISION / SYSTEM 1 MODEL</text>
         <text class="lb lb-llm" x="168" y="136">LLM / SYSTEM 2 MODEL</text>
         <circle class="req" cx="96" cy="75" r="7"/>
         <circle class="dot dot-jev" r="5"/><circle class="dot dot-llm" r="5"/>
-        <g class="chip chip-jev"><rect x="378" y="22" width="130" height="32" rx="16"/><text x="443" y="42">${jevMs ? secs(jevMs) : '0.4 s'} · ${usd(jevOne || 0.00003, 5)}</text></g>
-        <g class="chip chip-llm"><rect x="378" y="96" width="130" height="32" rx="16"/><text x="443" y="116">${gemMs ? secs(gemMs) : '4 s'} · ${usd(gemOne || 0.0007, 4)}</text></g>
+        <g class="chip chip-jev"><rect x="378" y="22" width="150" height="32" rx="16"/><text x="453" y="42">${jevMs ? secs(jevMs) : '0.4 s'} · ${usd(jevOne || 0.00003, 5)}</text></g>
+        <g class="chip chip-llm"><rect x="378" y="96" width="150" height="32" rx="16"/><text x="453" y="116">${gemMs ? secs(gemMs) : '4 s'} · ${usd(gemOne || 0.0007, 4)}</text></g>
       </svg>
+      ${active ? '' : '<p class="w-pick"><span>Pick a tour to begin</span><i aria-hidden="true">&darr;</i></p>'}
       <div class="w-cuts">${['highlight', 'full'].map(tile).join('')}</div>
       ${active ? '<div class="w-meta"><span class="wm-lead">Pick the other tour to switch.</span></div>' : ''}`;
     w.querySelectorAll('.w-tile').forEach(b => b.addEventListener('click', () => (S.active ? switchCut(b.dataset.cut) : start(b.dataset.cut))));

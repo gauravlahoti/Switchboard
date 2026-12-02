@@ -482,3 +482,25 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
   .ms-nums b { font-size: 22px; white-space: nowrap; }
   .ms-nums span { display: block; text-align: right; }
 }
+
+/* ---- Phone welcome: tell people where to tap, make the lane picture readable, tiles in the thumb zone ---- */
+.w-pick { display: none; }
+.wt-play { display: none; }
+@media (max-width: 700px) and (orientation: portrait) {
+  body:not(.tour-live) .id-btn { display: none; }
+  .thread:has(> .welcome) { justify-content: flex-start; overflow-y: auto; }
+  .thread > .welcome { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 100%; padding-bottom: 14px; }
+  .welcome .w-lanes { width: 100%; max-width: 480px; margin: auto; padding-top: 14px; }
+  .w-lanes .lb { font-size: 11.5px; }
+  .w-lanes .chip text { font-size: 12px; }
+  .w-lanes .ln { stroke-width: 3.5; }
+  .w-lanes .dot { r: 7; }
+  .w-lanes .req { r: 9; }
+  .w-pick { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 10px; padding-top: 14px; font: 600 13px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .w-pick i { font-style: normal; font-size: 16px; color: var(--brand); animation: pickBob 1.4s ease-in-out infinite; }
+  .w-cuts { margin-top: 0; }
+  .w-tile.primary .wt-play { display: inline; font-size: .8em; margin-right: 2px; animation: pickPulse 1.6s ease-in-out infinite; }
+}
+@keyframes pickBob { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
+@keyframes pickPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .w-pick i, .wt-play { animation: none !important; } }
