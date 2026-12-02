@@ -218,3 +218,6 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 .w-tile .wt-ticks { display: none; }
 .w-cuts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .w-tile { min-width: 0; }
+
+/* The tour tiles stay modest next to the title and diagram: smaller than the rest of the card. */
+.w-cuts { zoom: .8; }
