@@ -77,24 +77,68 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 }
 .tour-ring[hidden] { display: none; }
 
-/* The card the page opens on. */
-.welcome { margin: 8vh auto 0; max-width: 34em; padding: 0 calc(20px * var(--u)); text-align: center; }
-.welcome .w-mark svg { width: calc(52px * var(--u)); height: calc(52px * var(--u)); color: var(--text); overflow: visible; }
-.welcome h1 { margin: calc(14px * var(--u)) 0 calc(8px * var(--u)); font: 700 max(26px, calc(40px * var(--u)))/1.1 var(--sans); letter-spacing: -.03em; }
-.welcome .w-line { margin: 0 0 calc(10px * var(--u)); font-size: max(14px, calc(17px * var(--u))); color: var(--text); line-height: 1.45; }
-.welcome .w-sub { margin: 0 0 calc(22px * var(--u)); font-size: max(12px, calc(14px * var(--u))); color: var(--muted); line-height: 1.55; }
-.welcome .w-start {
-  font: inherit; font-weight: 600; font-size: max(13px, calc(15px * var(--u))); cursor: pointer; border: 0;
-  padding: calc(12px * var(--u)) calc(26px * var(--u)); border-radius: calc(14px * var(--u)); background: var(--brand); color: var(--on-brand); transition: opacity .15s, scale .1s;
+/* The card the page opens on, and the one the viewer picks a tour from: the idea of the product
+   (a fast lane for Jev, a slow one for Gemini, a person for the risky write) drawn with the real
+   numbers from the recorded run. */
+.chat { background: radial-gradient(60% 45% at 50% 0%, color-mix(in srgb, var(--jev) 9%, transparent), transparent 70%), radial-gradient(55% 40% at 85% 100%, color-mix(in srgb, var(--llm) 8%, transparent), transparent 70%), var(--bg); }
+.welcome { margin: 0 auto; max-width: 42em; padding: clamp(6px, 2vh, 22px) calc(20px * var(--u)) 20px; text-align: center; animation: cardIn .5s ease both; }
+@keyframes cardIn { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+.welcome .w-mark svg { width: calc(30px * var(--u)); height: calc(30px * var(--u)); min-width: 26px; color: var(--text); overflow: visible; }
+.welcome h1 { margin: calc(4px * var(--u)) 0 calc(2px * var(--u)); font: 700 max(24px, calc(32px * var(--u)))/1.05 var(--sans); letter-spacing: -.03em; }
+.welcome .w-tag { margin: 0; font: 600 max(15px, calc(18px * var(--u)))/1.25 var(--sans); letter-spacing: -.01em; color: var(--text); }
+.w-tag .t-fast { color: var(--jev); } .w-tag .t-slow { color: var(--llm); }
+.welcome .w-sub { margin: 4px auto 0; max-width: 40em; font-size: max(12px, calc(13px * var(--u))); color: var(--muted); line-height: 1.5; }
+
+.w-lanes { display: block; width: min(100%, 500px); height: auto; margin: clamp(2px, 1vh, 10px) auto 0; overflow: visible; }
+.w-lanes .ln { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.w-lanes .ln-jev { stroke: color-mix(in srgb, var(--jev) 45%, var(--surface)); }
+.w-lanes .ln-llm { stroke: color-mix(in srgb, var(--llm) 45%, var(--surface)); stroke-dasharray: 2 7; }
+.w-lanes .ln-hum { stroke: color-mix(in srgb, var(--hitl) 55%, var(--surface)); }
+.w-lanes .lb { font: 600 9.5px var(--mono); letter-spacing: .1em; }
+.w-lanes .lb-jev { fill: var(--jev); } .w-lanes .lb-llm { fill: var(--llm); } .w-lanes .lb-hum { fill: var(--hitl); text-anchor: middle; }
+.w-lanes .req { fill: var(--text); }
+.w-lanes .dot { offset-rotate: 0deg; opacity: 0; }
+.w-lanes .dot-jev { fill: var(--jev); offset-path: path("M96 75 C132 75 132 38 168 38 H372"); animation: dotJev 7s ease-in-out infinite; }
+.w-lanes .dot-llm { fill: var(--llm); offset-path: path("M96 75 C132 75 132 112 168 112 H372"); animation: dotLlm 7s ease-in-out infinite; }
+.w-lanes .chip rect { fill: var(--surface); stroke-width: 1.5; }
+.w-lanes .chip text { font: 600 11.5px var(--mono); text-anchor: middle; dominant-baseline: central; }
+.w-lanes .chip-jev rect { stroke: var(--jev); } .w-lanes .chip-jev text { fill: var(--jev); }
+.w-lanes .chip-llm rect { stroke: var(--llm); } .w-lanes .chip-llm text { fill: var(--llm); }
+.w-lanes .chip-jev { animation: chipJev 7s ease-in-out infinite; }
+.w-lanes .chip-llm { animation: chipLlm 7s ease-in-out infinite; }
+.w-lanes .hum circle:first-child { fill: var(--surface); stroke: color-mix(in srgb, var(--hitl) 50%, var(--surface)); stroke-width: 1.8; animation: humLit 7s ease-in-out infinite; }
+.w-lanes .hum circle:nth-child(2), .w-lanes .hum path { fill: none; stroke: var(--hitl); stroke-width: 1.8; stroke-linecap: round; }
+@keyframes dotJev { 0%, 2% { opacity: 0; offset-distance: 0%; } 4% { opacity: 1; } 15% { opacity: 1; offset-distance: 100%; } 17%, 100% { opacity: 0; offset-distance: 100%; } }
+@keyframes dotLlm { 0%, 3% { opacity: 0; offset-distance: 0%; } 6% { opacity: 1; } 70% { opacity: 1; offset-distance: 100%; } 72%, 100% { opacity: 0; offset-distance: 100%; } }
+@keyframes chipJev { 0%, 14% { opacity: .15; } 18%, 92% { opacity: 1; } 100% { opacity: .15; } }
+@keyframes chipLlm { 0%, 70% { opacity: .15; } 74%, 92% { opacity: 1; } 100% { opacity: .15; } }
+@keyframes humLit { 0%, 76% { fill: var(--surface); } 82%, 92% { fill: color-mix(in srgb, var(--hitl) 22%, var(--surface)); } 100% { fill: var(--surface); } }
+
+.w-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px calc(8px * var(--u)); margin: clamp(4px, 1.2vh, 12px) 0 0; padding: 0; list-style: none; }
+.w-stats li { display: flex; flex-direction: column; gap: 1px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--surface) 80%, transparent); }
+.w-stats b { font: 600 max(11.5px, calc(13px * var(--u)))/1.2 var(--sans); color: var(--text); }
+.w-stats span { font: max(10px, calc(11px * var(--u)))/1.2 var(--mono); color: var(--muted); }
+
+.w-cuts { display: grid; grid-template-columns: 1fr 1fr; gap: calc(12px * var(--u)); margin-top: clamp(8px, 1.6vh, 16px); text-align: left; }
+.w-tile { display: flex; flex-direction: column; gap: 4px; font: inherit; cursor: pointer; padding: 11px 14px 10px; border-radius: 16px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); transition: border-color .15s, transform .15s, box-shadow .15s; }
+.w-tile:hover { border-color: var(--jev); transform: translateY(-2px); box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--jev) 55%, transparent); }
+.w-tile:focus-visible { outline: 2px solid var(--jev); outline-offset: 3px; }
+.w-tile .wt-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.w-tile .wt-name { font-weight: 650; font-size: max(13px, calc(15px * var(--u))); }
+.w-tile .wt-len { font: max(10px, calc(11px * var(--u))) var(--mono); opacity: .7; white-space: nowrap; }
+.w-tile .wt-blurb { font-size: max(11px, calc(12px * var(--u))); line-height: 1.35; opacity: .82; }
+.w-tile .wt-ticks { display: flex; gap: 2px; margin-top: 2px; }
+.w-tile .wt-ticks i { flex: 1; height: 3px; border-radius: 3px; background: currentColor; opacity: .25; }
+.w-tile.primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.w-tile.primary:hover { box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--brand) 70%, transparent); }
+.w-tile.playing { cursor: default; transform: none; }
+.welcome .w-meta { margin: calc(8px * var(--u)) 0 0; font: max(10px, calc(11px * var(--u))) var(--mono); color: var(--subtle); }
+
+@media (max-width: 600px) { .w-cuts { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .welcome, .w-lanes .dot, .w-lanes .chip, .w-lanes .hum circle { animation: none !important; }
+  .w-lanes .chip, .w-lanes .hum circle:first-child { opacity: 1; }
 }
-.welcome .w-start:hover { opacity: .9; scale: 1.03; }
-.welcome .w-start:focus-visible { outline: 2px solid var(--jev); outline-offset: 3px; }
-.welcome .w-meta { margin: calc(12px * var(--u)) 0 0; font: max(10px, calc(12px * var(--u))) var(--mono); color: var(--subtle); }
-.welcome .w-cuts { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(12px * var(--u)); }
-.welcome .w-start small { display: block; margin-top: 2px; font-weight: 400; font-size: .78em; opacity: .75; }
-.welcome .w-start.alt { background: transparent; color: var(--text); border: 1px solid var(--line-strong); }
-.welcome .w-start.alt:hover { border-color: var(--jev); color: var(--jev); opacity: 1; }
-.welcome .w-start.playing { cursor: default; }
 
 @media (max-width: 900px) {
   .dock > .tour-note { width: calc(100% - 28px); }
@@ -103,7 +147,7 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
   .g-ticks { flex: 1 1 100%; order: 2; }
   .g-btns { margin-left: auto; }
 }
-@media (prefers-reduced-motion: reduce) { .g-ticks li, .welcome .w-start { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .g-ticks li, .w-tile { transition: none; } }
 
 /* The guide as a slim player bar: a progress strip along the very top edge of the dock, the
    caption on the left, the buttons on the right, all in one short row. */
@@ -133,5 +177,21 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 @media (max-width: 1240px) { .dock > .guide { padding-left: 84px; } .dock > .tour-note { padding-left: 84px; width: auto; padding-right: 24px; } }
 
 /* The read-only note, larger so it reads at a glance from the dock. */
-.dock > .tour-note p { font-size: clamp(14px, 0.5vw + 9px, 17px); line-height: 1.45; }
-.dock > .tour-note .tour-play { font-size: clamp(13px, 0.4vw + 8px, 15px); padding: 11px 22px; border-radius: 14px; }
+.dock > .tour-note p { font-size: clamp(12px, 0.5vw + 7px, 15px); line-height: 1.45; }
+.dock > .tour-note .tour-play { font-size: clamp(12px, 0.4vw + 7px, 14px); padding: 10px 20px; border-radius: 14px; }
+
+/* Help text on the player buttons: a small label above the button on hover or keyboard focus. */
+.g-btns button { position: relative; }
+.g-btns button[data-tip]::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); right: 0; z-index: 80; white-space: nowrap; pointer-events: none;
+  padding: 5px 9px; border-radius: 8px; font: 500 11.5px/1.2 var(--sans); letter-spacing: 0;
+  background: var(--text); color: var(--bg); opacity: 0; translate: 0 3px; transition: opacity .15s, translate .15s;
+}
+.g-btns button[data-tip]:hover::after, .g-btns button[data-tip]:focus-visible::after { opacity: 1; translate: 0 0; transition-delay: .25s; }
+
+/* The tiles read left to right; the card sits in the middle of the pane, top to bottom. */
+.w-tile { text-align: left; }
+.w-tile .wt-top { flex-wrap: wrap; row-gap: 0; }
+.w-tile .wt-name { white-space: nowrap; }
+.thread:has(> .welcome) { display: flex; flex-direction: column; justify-content: center; }
+.thread > .welcome { width: 100%; }

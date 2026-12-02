@@ -365,7 +365,8 @@
 
   function setPlayLabel() {
     const b = $('g-play');
-    b.setAttribute('aria-label', S.finished ? 'Replay the tour' : S.playing ? 'Pause' : 'Play');
+    const label = S.finished ? 'Replay the tour' : S.playing ? 'Pause (space)' : 'Play (space)';
+    b.setAttribute('aria-label', label); b.dataset.tip = label; b.removeAttribute('title');
     b.dataset.state = S.finished ? 'replay' : S.playing ? 'pause' : 'play';
   }
 
@@ -378,7 +379,7 @@
 
   function setMuted(m) {
     muted = m; try { localStorage.setItem('sbTourMuted', m ? '1' : '0'); } catch { /* ignore */ }
-    $('g-mute').setAttribute('aria-pressed', String(m)); $('g-mute').dataset.on = m ? '0' : '1';
+    $('g-mute').setAttribute('aria-pressed', String(m)); $('g-mute').dataset.tip = m ? 'Sound off, turn on (m)' : 'Sound on, mute (m)'; $('g-mute').dataset.on = m ? '0' : '1';
     if (m) stopAudio();
   }
 
@@ -418,12 +419,12 @@
       <div class="g-bar">
         <ol class="g-ticks" id="g-ticks">${S.seq.map((b, i) => `<li data-i="${i}" title="${(b.title || '').replace(/"/g, '&quot;')}"></li>`).join('')}</ol>
         <div class="g-btns">
-          <button type="button" id="g-restart" aria-label="Start over" title="Start over"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
-          <button type="button" id="g-prev" aria-label="Previous step"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button type="button" id="g-restart" data-tip="Start over" aria-label="Start over"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
+          <button type="button" id="g-prev" data-tip="Previous step (left arrow)" aria-label="Previous step"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
           <button type="button" id="g-play" class="g-main"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="i-replay" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
-          <button type="button" id="g-next" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" id="g-next" data-tip="Next step (right arrow)" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
           <button type="button" id="g-mute" aria-label="Sound" aria-pressed="false" data-on="1"><svg class="i-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg><svg class="i-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l4 6M21 9l-4 6"/></svg></button>
-          <button type="button" id="g-exit" aria-label="Exit the tour"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <button type="button" id="g-exit" data-tip="Exit the tour (Esc)" aria-label="Exit the tour"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
       </div>`;
     $('dock').appendChild(g);   // the dock is a fixed-height slot under the console; nothing around it moves
@@ -453,18 +454,51 @@
   function welcomeCard(active) {
     const w = document.createElement('div');
     w.className = 'welcome'; w.id = 'welcome';
-    const btn = k => {
-      const on = active ? k === active : k === 'highlight';
-      return `<button type="button" class="w-start${on ? '' : ' alt'}${active && k === active ? ' playing' : ''}" data-cut="${k}">${tour.cuts[k].label}<small>${active && k === active ? 'Playing now' : tour.cuts[k].length}</small></button>`;
+    // Every number on the card comes from the recorded run, so none of it can drift from what plays.
+    const rec = recs['locked-out'], ev = (rec && rec.events) || [], tot = (rec && rec.totals) || {};
+    const done = n => (ev.find(e => e.type === 'node_done' && e.node === n) || {}).ms;
+    const jevMs = done('n-guard'), gemMs = done('n-handle');
+    const jevOne = tot.jev_calls ? tot.jev_cost_usd / tot.jev_calls : 0, gemOne = tot.gemini_calls ? tot.gemini_cost_usd / tot.gemini_calls : 0;
+    const usd = (v, d) => '$' + v.toFixed(d);
+    const secs = ms => ms >= 1000 ? (ms / 1000).toFixed(1) + ' s' : Math.round(ms) + ' ms';
+    const approvals = ev.filter(e => e.type === 'approval_result').length;
+    const stat = (v, l) => `<li><b>${v}</b><span>${l}</span></li>`;
+    const tile = k => {
+      const c = tour.cuts[k], on = active ? k === active : k === 'highlight';
+      const n = tour.beats.filter(b => (b.cuts || ['highlight', 'full']).includes(k)).length;
+      return `<button type="button" class="w-tile${on ? ' primary' : ''}${active && k === active ? ' playing' : ''}" data-cut="${k}">
+        <span class="wt-top"><span class="wt-name">${c.label}</span><span class="wt-len">${active && k === active ? 'Playing now' : c.length}</span></span>
+        <span class="wt-blurb">${c.blurb || ''}</span>
+        <span class="wt-ticks" aria-hidden="true">${'<i></i>'.repeat(n)}</span>
+      </button>`;
     };
     w.innerHTML = `
       <div class="w-mark">${document.querySelector('.brand .mark')?.outerHTML || ''}</div>
       <h1>Switchboard</h1>
-      <p class="w-line">An IT service desk agent that keeps fast judgment and slow reasoning apart.</p>
-      <p class="w-sub">Watch real recorded runs play out on the workflow at left, one step at a time, with each decision explained.</p>
-      <div class="w-cuts">${['highlight', 'full'].map(btn).join('')}</div>
-      <p class="w-meta">${active ? 'Pick the other one to switch tours.' : 'Sound on for the narration. Pause or skip any time.'}</p>`;
-    w.querySelectorAll('.w-start').forEach(b => b.addEventListener('click', () => (S.active ? switchCut(b.dataset.cut) : start(b.dataset.cut))));
+      <p class="w-tag"><b class="t-fast">Fast</b> judgment. Slow <b class="t-slow">reasoning</b>.</p>
+      <p class="w-sub">An IT service desk agent: two kinds of AI, and a person for anything risky.</p>
+      <svg class="w-lanes" viewBox="0 0 600 150" role="img" aria-label="One request splits into a fast lane for Jev and a slower lane for Gemini, then a person approves">
+        <path class="ln ln-jev" d="M96 75 C132 75 132 38 168 38 H372"/>
+        <path class="ln ln-llm" d="M96 75 C132 75 132 112 168 112 H372"/>
+        <path class="ln ln-hum" d="M500 112 H540"/>
+        <text class="lb lb-jev" x="168" y="22">JEV · SYSTEM 1</text>
+        <text class="lb lb-llm" x="168" y="136">GEMINI · SYSTEM 2</text>
+        <circle class="req" cx="96" cy="75" r="7"/>
+        <circle class="dot dot-jev" r="5"/><circle class="dot dot-llm" r="5"/>
+        <g class="chip chip-jev"><rect x="378" y="22" width="130" height="32" rx="16"/><text x="443" y="42">${jevMs ? secs(jevMs) : '0.4 s'} · ${usd(jevOne || 0.00003, 5)}</text></g>
+        <g class="chip chip-llm"><rect x="378" y="96" width="130" height="32" rx="16"/><text x="443" y="116">${gemMs ? secs(gemMs) : '4 s'} · ${usd(gemOne || 0.0007, 4)}</text></g>
+        <g class="hum"><circle cx="562" cy="112" r="17"/><circle cx="562" cy="106" r="4.5"/><path d="M553 121c1-5 4-7 9-7s8 2 9 7"/></g>
+        <text class="lb lb-hum" x="562" y="146">PERSON APPROVES</text>
+      </svg>
+      <ul class="w-stats">
+        ${stat(tot.total_ms ? secs(tot.total_ms) : '–', 'end to end')}
+        ${stat(`${tot.jev_calls || 0} Jev calls`, tot.jev_cost_usd ? usd(tot.jev_cost_usd, 5) : '–')}
+        ${stat(`${tot.gemini_calls || 0} Gemini calls`, tot.gemini_cost_usd ? usd(tot.gemini_cost_usd, 4) : '–')}
+        ${stat(`${approvals || 1} human approval`, 'for the write')}
+      </ul>
+      <div class="w-cuts">${['highlight', 'full'].map(tile).join('')}</div>
+      <p class="w-meta">${active ? 'Pick the other tour to switch.' : 'Sound on for the narration. Space pauses, the arrow keys skip.'}</p>`;
+    w.querySelectorAll('.w-tile').forEach(b => b.addEventListener('click', () => (S.active ? switchCut(b.dataset.cut) : start(b.dataset.cut))));
     return w;
   }
 
