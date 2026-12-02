@@ -403,6 +403,20 @@
     muted = m; try { localStorage.setItem('sbTourMuted', m ? '1' : '0'); } catch { /* ignore */ }
     $('g-mute').setAttribute('aria-pressed', String(m)); $('g-mute').dataset.tip = m ? 'Sound off, turn on (m)' : 'Sound on, mute (m)'; $('g-mute').dataset.on = m ? '0' : '1';
     if (m) stopAudio();
+    else if (S.active && !S.audio && S.narr && S.narr.clip && !S.narr.done) resumeVoice();
+  }
+
+  /** Unmuting mid-line: pick the voice up from where the words are now, instead of waiting for the next step. */
+  function resumeVoice() {
+    const beat = S.seq && S.seq[S.beat], clip = beat && manifest[beat.id];
+    if (!clip) return;
+    const a = new Audio(`${AUDIO_DIR}/${beat.id}.mp3?v=${clip.v || 1}`);
+    const at = Math.max(0, (S.narr.ms - S.narr.left) / 1000);
+    S.audio = a; hear(a);
+    a.addEventListener('ended', () => { if (S.audio === a) S.narr.done = true; });
+    a.addEventListener('error', () => { if (S.audio === a) S.audio = null; });
+    a.addEventListener('loadedmetadata', () => { try { a.currentTime = Math.min(at, Math.max(0, (a.duration || at) - 0.05)); } catch { /* ignore */ } }, { once: true });
+    if (S.playing) a.play().catch(() => { S.audio = null; });
   }
 
   async function start(cut) {
