@@ -5,9 +5,9 @@
    hairline as the header above it, so the page reads as header, console, dock. Its height is a
    constant, so the panes above never move: before the tour it holds the read-only note, while the
    tour plays it holds the guide, and the two crossfade in the same slot. */
-:root { --dock-h: 98px; }
-@media (max-width: 1320px) { :root { --dock-h: 116px; } }
-@media (max-width: 900px) { :root { --dock-h: 168px; } }
+:root { --dock-h: 110px; }
+@media (max-width: 1320px) { :root { --dock-h: 124px; } }
+@media (max-width: 900px) { :root { --dock-h: 176px; } }
 .dock { display: none; }
 .tour-only .dock { display: block; position: relative; height: var(--dock-h); background: var(--elev); border-top: 1px solid var(--line); }
 body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
@@ -187,9 +187,6 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 .thread:has(> .welcome) { display: flex; flex-direction: column; justify-content: center; }
 .thread > .welcome { width: 100%; }
 
-/* On a full-size window the card scales up with the screen, so it keeps its proportion to the pane. */
-@media (min-width: 1280px) and (min-height: 700px) { .welcome { zoom: 1.3; } }
-@media (min-width: 1700px) and (min-height: 940px) { .welcome { zoom: 1.5; } }
 
 /* The hint under the tiles: one plain sentence, then the keys as real key caps. */
 .welcome .w-meta { margin: calc(12px * var(--u)) 0 0; display: flex; flex-direction: column; align-items: center; gap: 8px; font: 500 max(11px, calc(11.5px * var(--u)))/1.3 var(--sans); color: var(--muted); }
@@ -219,9 +216,34 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 .w-cuts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .w-tile { min-width: 0; }
 
-/* The tour tiles stay modest next to the title and diagram: smaller than the rest of the card. */
-.w-cuts { zoom: .8; }
 
 .w-tag .t-fast, .w-tag .t-slow { font-weight: 650; }
 
 .welcome .w-sub { font-size: max(11px, calc(11.5px * var(--u))); }
+
+/* ---- One type scale for the tour UI ------------------------------------------------------------
+   Everything here is a multiple of --tf, which follows the window width (12px on a small laptop, 16px
+   on a large monitor), so the card, the tiles, the caption bar and the note keep the same proportions
+   to each other and to the page at every size. No zoom hacks. */
+:root { --tf: clamp(12px, calc(0.62vw + 5px), 16px); }
+.welcome { max-width: calc(var(--tf) * 46); padding: clamp(6px, 2vh, 20px) calc(var(--tf) * 1.2) 20px; }
+.welcome .w-mark svg { width: calc(var(--tf) * 2.5); height: calc(var(--tf) * 2.5); }
+.welcome h1 { font-size: calc(var(--tf) * 2.7); margin: calc(var(--tf) * .35) 0 calc(var(--tf) * .15); }
+.welcome .w-tag { font-size: calc(var(--tf) * 1.5); }
+.welcome .w-sub { font-size: calc(var(--tf) * .95); margin-top: calc(var(--tf) * .35); max-width: none; }
+.w-lanes { width: min(100%, calc(var(--tf) * 36)); margin-top: calc(var(--tf) * .7); }
+.w-cuts { gap: calc(var(--tf) * .8); margin-top: calc(var(--tf) * 1.3); }
+.w-tile { padding: calc(var(--tf) * .8) calc(var(--tf) * 1); border-radius: calc(var(--tf) * 1); gap: calc(var(--tf) * .2); }
+.w-tile .wt-name { font-size: calc(var(--tf) * 1.05); }
+.w-tile .wt-len { font-size: calc(var(--tf) * .78); }
+.w-tile .wt-blurb { font-size: calc(var(--tf) * .88); }
+.dock > .tour-note p { font-size: calc(var(--tf) * 1.05); }
+.dock > .tour-note .tour-play { font-size: calc(var(--tf) * .95); padding: calc(var(--tf) * .75) calc(var(--tf) * 1.5); }
+.g-say { font-size: calc(var(--tf) * 1.1); }
+.g-top { font-size: calc(var(--tf) * .8); }
+.welcome h1 { font-size: calc(var(--tf) * 2.4); }
+.welcome .w-tag { font-size: calc(var(--tf) * 1.35); }
+.w-cuts { width: min(100%, calc(var(--tf) * 36)); margin-left: auto; margin-right: auto; }
+.dock > .tour-note p { font-size: calc(var(--tf) * .95); }
+.dock > .tour-note .tour-play { font-size: calc(var(--tf) * .9); }
+.g-say { font-size: calc(var(--tf) * 1.02); }
