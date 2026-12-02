@@ -192,10 +192,40 @@
 
   function clearSpot() { S.spotIds = null; slots = []; rings.forEach(d => { d.hidden = true; }); }
 
+  /** The caption, one span per word, so the word being spoken can be lit as the voice reaches it.
+   *  `say` is what is spoken; `text` is what is shown, when they differ. */
+  function renderSay(beat) {
+    const el = $('g-say'); el.textContent = '';
+    const box = document.createElement('span'); box.className = 'g-words';
+    (beat.text || beat.say).split(/\s+/).forEach((w, k, all) => {
+      const s = document.createElement('span'); s.className = 'gw'; s.textContent = w; box.appendChild(s);
+      if (k < all.length - 1) box.appendChild(document.createTextNode(' '));
+    });
+    el.appendChild(box); S.words = box.querySelectorAll('.gw'); S.lit = -2;
+  }
+
+  /** Light the word being spoken: by the clip's own clock when it plays, else by the same share of
+   *  the clip's length the timer has used. Words before it read as spoken, after it as to come. */
+  function follow() {
+    const beat = S.seq && S.seq[S.beat], clip = beat && manifest[beat.id], ends = clip && clip.w;
+    if (!S.words || !S.words.length || !S.narr) return;
+    let t;
+    if (S.audio) t = S.audio.currentTime;
+    else if (ends && S.narr.ms) t = (1 - S.narr.left / S.narr.ms) * (clip.seconds || 0);
+    else t = (1 - S.narr.left / S.narr.ms) * (clip ? clip.seconds : 1);
+    let k;
+    if (S.narr.done) k = S.words.length;
+    else if (ends && ends.length === S.words.length) { k = ends.findIndex(e => e > t); if (k < 0) k = S.words.length - 1; }
+    else k = Math.min(S.words.length - 1, Math.floor(Math.max(0, t) / Math.max(0.1, (clip ? clip.seconds : S.narr.ms / 1000)) * S.words.length));
+    if (k === S.lit) return;
+    S.lit = k;
+    S.words.forEach((w, j) => { w.className = j < k ? 'gw spoken' : j === k ? 'gw now' : 'gw'; });
+  }
+
   function showBeat(i) {
     const beat = S.seq[i];
     $('g-title').textContent = beat.title || '';
-    $('g-say').textContent = beat.text || beat.say;   // `say` is what is spoken; `text` is what is shown, when they differ
+    renderSay(beat);
     document.querySelectorAll('#g-ticks li').forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'now' : ''; });
     spot(beat.spot || null);
   }
@@ -242,7 +272,7 @@
   function tick(now) {
     S.raf = requestAnimationFrame(tick);
     const dt = Math.min(100, now - S.last); S.last = now;
-    drawSpot(dt);
+    drawSpot(dt); if (S.active && !S.finished) follow();
     if (!S.active || !S.playing || S.finished) return;
     if (S.note && now > S.noteUntil) { S.note = ''; $('g-note').textContent = ''; }
     const c = S.cur;
@@ -309,8 +339,6 @@
     S.active = false; S.playing = false; stopAudio(); cancelAnimationFrame(S.raf);
     replaying = false; running = false; restoreMe(); clearStage(); resetGraph(); resetStats(); $('wf').classList.remove('running');
     S.cur = null; document.body.classList.remove('tour-live'); clearSpot();
-    if (S.ro) { S.ro.disconnect(); S.ro = null; }
-    document.documentElement.style.setProperty('--guide-space', '0px'); window.dispatchEvent(new Event('resize'));
     const g = $('guide'); if (g) g.remove();
     showWelcome();
   }
@@ -334,14 +362,7 @@
           <button type="button" id="g-exit" aria-label="Exit the tour"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
       </div>`;
-    document.body.appendChild(g);   // floats over the bottom of the page; the graph and the chat stop above it
-    // Tell the page how much room the bar takes (its height and its margins), and let it re-fit.
-    if (S.ro) S.ro.disconnect();
-    S.ro = new ResizeObserver(() => {
-      document.documentElement.style.setProperty('--guide-space', Math.ceil(g.getBoundingClientRect().height) + 28 + 'px');
-      window.dispatchEvent(new Event('resize'));
-    });
-    S.ro.observe(g);
+    $('dock').appendChild(g);   // the dock is a fixed-height slot under the console; nothing around it moves
     $('g-play').addEventListener('click', toggle);
     $('g-prev').addEventListener('click', prev);
     $('g-next').addEventListener('click', next);

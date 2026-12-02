@@ -4,6 +4,7 @@
     uv run python scripts/tour_audio.py status          # which beats have a clip
     uv run python scripts/tour_audio.py ingest DIR      # clean clips named <beat-id>.mp3|wav|m4a|webm and install them
     uv run python scripts/tour_audio.py elevenlabs      # speak every beat in Gaurav's ElevenLabs voice, then install
+    uv run python scripts/tour_audio.py align           # word timings for the following subtitle
     uv run python scripts/tour_audio.py draft           # a placeholder voice (macOS `say`) for checking timing
 
 Clips live in static/tour/audio/ with a manifest.json ({beat: {v, seconds}}). The player reads the
@@ -240,6 +241,60 @@ def cmd_elevenlabs(force: bool) -> None:
     cmd_status()
 
 
+# --- word timing: for the subtitle that follows the voice ----------------------------------------
+
+
+def speech_span(path: Path) -> tuple[float, float, list[float]]:
+    """(start, end, pauses): where speech begins and ends, and the midpoints of inner pauses."""
+    import re
+    total = duration(path)
+    r = run(["ffmpeg", "-i", str(path), "-af", "silencedetect=noise=-35dB:d=0.14", "-f", "null", "-"])
+    starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", r.stderr)]
+    ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", r.stderr)]
+    return 0.0, total, [round((a + b) / 2, 2) for a, b in zip(starts, ends) if 0.3 < a < total - 0.3]
+
+
+def cmd_align() -> None:
+    """Estimate when each word is spoken: pauses found in the audio anchor the sentence ends, and the
+    words inside a sentence share its time by length. Stored as word end times in the manifest."""
+    import re
+    need("ffmpeg")
+    m = load_manifest(AUDIO)
+    for b in beats():
+        f = AUDIO / f"{b['id']}.mp3"
+        if b["id"] not in m or not f.is_file():
+            continue
+        text = b.get("text") or b["say"]
+        words = text.split()
+        _, total, pauses = speech_span(f)
+        sent_ends = [i for i, w in enumerate(words) if re.search(r"[.!?]$", w)]
+        if not sent_ends or sent_ends[-1] != len(words) - 1:
+            sent_ends.append(len(words) - 1)
+        # sentence boundaries in time: use a detected pause if there is one near the proportional guess
+        weight = [len(re.sub(r"\W", "", w)) + 2 + (4 if re.search(r"[,;:]$", w) else 0) + (9 if re.search(r"[.!?]$", w) else 0) for w in words]
+        cum = [0.0]
+        for w in weight:
+            cum.append(cum[-1] + w)
+        guess = [cum[i + 1] / cum[-1] * total for i in sent_ends[:-1]]
+        bounds, used = [], set()
+        for g in guess:
+            near = [p for p in pauses if abs(p - g) < 0.18 * total and p not in used]
+            if near:
+                p = min(near, key=lambda x: abs(x - g)); used.add(p); bounds.append(p)
+            else:
+                bounds.append(g)
+        bounds = sorted(bounds) + [total]
+        ends, lo, t0 = [], 0, 0.0
+        for k, e in enumerate(sent_ends):
+            seg = weight[lo:e + 1]; tot = sum(seg) or 1; t1 = bounds[k]; acc = 0.0
+            for w in seg:
+                acc += w; ends.append(round(t0 + (t1 - t0) * acc / tot, 2))
+            lo, t0 = e + 1, t1
+        m[b["id"]]["w"] = ends
+        print(f"  {b['id']}: {len(words)} words over {total:.1f} s")
+    save_manifest(AUDIO, m)
+
+
 def main() -> None:
     a = sys.argv[1:]
     if not a or a[0] in ("-h", "--help"):
@@ -252,6 +307,8 @@ def main() -> None:
         cmd_ingest(a[1])
     elif a[0] == "draft":
         cmd_draft()
+    elif a[0] == "align":
+        cmd_align()
     elif a[0] == "elevenlabs":
         cmd_elevenlabs("--force" in a)
     else:

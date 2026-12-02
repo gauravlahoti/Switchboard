@@ -1,26 +1,27 @@
 /* The Switchboard tour: the guide panel, the welcome card and the step spotlight.
    Colours and sizes come from the page's own tokens (--surface, --line, --jev, --brand ...). */
 
-/* While the tour plays, the guide replaces the "read-only" note. */
-.guide { display: none; }
-.tour-live .guide { display: block; }
-/* The subtitle bar floats over the bottom of the page, centred. The graph's dotted grid and the chat's
-   background both run all the way down underneath it, so there is no seam; only their content
-   (the graph, the thread) stops above it. --guide-space is the bar's height plus its margins, set by
-   tour.js, so everything stays clear of it at any size. The dark-mode toggle stays in the bottom-left
-   corner of the grid, beside the bar. */
-:root { --guide-space: 0px; }
-.tour-live .composer { display: none; }
-.guide { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(900px, calc(100% - 220px)); margin: 0; z-index: 60; }
-.tour-live .graph-scroll { inset: 0 0 var(--guide-space) 0; }
-.tour-live .thread { padding-bottom: calc(var(--guide-space) + 6px); }
-.tour-live .zoom { bottom: calc(var(--guide-space) + 12px); }
-
-.guide {
-  background: var(--surface); border: 1px solid var(--line-strong); border-radius: calc(18px * var(--u));
-  padding: 10px 14px 9px;
-  box-shadow: 0 calc(10px * var(--u)) calc(30px * var(--u)) calc(-18px * var(--u)) color-mix(in srgb, var(--text) 30%, transparent);
+/* The bottom dock. One bar, the full width of the page, under the console: the same surface and
+   hairline as the header above it, so the page reads as header, console, dock. Its height is a
+   constant, so the panes above never move: before the tour it holds the read-only note, while the
+   tour plays it holds the guide, and the two crossfade in the same slot. */
+:root { --dock-h: 122px; }
+@media (max-width: 1320px) { :root { --dock-h: 144px; } }
+@media (max-width: 900px) { :root { --dock-h: 196px; } }
+.dock { display: none; }
+.tour-only .dock { display: block; position: relative; height: var(--dock-h); background: var(--elev); border-top: 1px solid var(--line); }
+body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
+.tour-only .composer { display: none; }
+.dock > .tour-note, .dock > .guide {
+  position: absolute; inset: 0; margin: 0 auto; width: min(1120px, calc(100% - 48px)); box-sizing: border-box;
+  display: flex; flex-direction: column; justify-content: center; border: 0; border-radius: 0; background: none; box-shadow: none; padding: 0;
+  transition: opacity .35s ease, visibility .35s;
 }
+.dock > .tour-note { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; align-content: center; }
+.dock > .guide { opacity: 0; visibility: hidden; }
+.tour-live .dock > .guide { opacity: 1; visibility: visible; }
+.tour-live .dock > .tour-note { opacity: 0; visibility: hidden; }
+
 .g-top { display: flex; align-items: baseline; gap: 10px; font: 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .g-title { color: var(--jev); }
 .g-note { margin-left: auto; text-transform: none; letter-spacing: 0; color: var(--hitl); }
@@ -28,11 +29,18 @@
   /* One size for every step, following the window width (not the page's --u, which changes at
      several breakpoints and made the text jump). The box holds three lines, the longest caption,
      so the panel keeps the same height from step to step. */
-  margin: 4px 0 8px; font-size: clamp(12.5px, 0.35vw + 8px, 14.5px); line-height: 1.5; color: var(--text);
-  min-height: 4.5em; text-wrap: pretty;
+  margin: 3px 0 7px; font-size: clamp(12.5px, 0.3vw + 8px, 14px); line-height: 1.45; color: var(--text);
+  height: 4.35em; text-wrap: pretty; overflow: hidden;
   display: flex; align-items: center;   /* a short caption sits in the middle of the box */
 }
-@media (max-width: 1320px) { .g-say { min-height: 6em; } }   /* a narrow pane wraps the longest caption to four lines */
+@media (max-width: 1320px) { .g-say { height: 5.8em; } }   /* a narrow pane wraps the longest caption to four lines */
+
+/* Words follow the voice: spoken ones are full strength, the one being said carries a soft tint,
+   the ones to come sit back. No movement, so nothing in the line shifts. */
+.g-words .gw { color: var(--muted); border-radius: 4px; padding: 0 1px; margin: 0 -1px; transition: color .18s, background-color .18s; }
+.g-words .gw.spoken { color: var(--text); }
+.g-words .gw.now { color: var(--text); background: color-mix(in srgb, var(--jev) 16%, transparent); }
+@media (prefers-reduced-motion: reduce) { .g-words .gw { transition: none; } }
 
 .g-bar { display: flex; align-items: center; gap: calc(14px * var(--u)); }
 .g-ticks { flex: 1; display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
@@ -89,9 +97,8 @@
 .welcome .w-start.playing { cursor: default; }
 
 @media (max-width: 900px) {
-  .guide { width: calc(100% - 24px); }
-  .tour-live #theme { bottom: calc(var(--guide-space) + 12px); }
-  .g-say { font-size: 13px; min-height: 6em; }
+  .dock > .tour-note, .dock > .guide { width: calc(100% - 28px); }
+  .g-say { font-size: 13px; height: 6em; }
   .g-bar { flex-wrap: wrap; row-gap: 8px; }
   .g-ticks { flex: 1 1 100%; order: 2; }
   .g-btns { margin-left: auto; }

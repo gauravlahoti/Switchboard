@@ -15,7 +15,7 @@
 <meta property="og:description" content="An IT service desk agent that keeps fast judgment (Jev) and slow reasoning (Gemini) apart. Watch a recorded run, step by step.">
 <meta property="og:url" content="https://switchboard.gauravlahoti.dev/">
 <meta name="theme-color" content="#f5f6f5">
-<link rel="stylesheet" href="/static/tour/tour.css?v=12">
+<link rel="stylesheet" href="/static/tour/tour.css?v=15">
 <script>
 (function () {
   // Light is the default, for visitors and for every recording. A saved choice, or ?theme=dark, still wins.
@@ -642,6 +642,10 @@ header { flex-wrap: wrap; row-gap: 4px; }
         <button id="new-chat" class="icon-btn" type="button" title="New conversation" aria-label="New conversation"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
         <button id="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </form>
+    </div>
+  </section>
+</main>
+<footer class="dock" id="dock">
       <div class="tour-note" id="tour-note">
         <p><b>This is a read-only tour.</b> Nothing can be typed here. Play the tour to watch Switchboard handle real requests, one decision at a time.</p>
         <button type="button" class="tour-play" id="tour-start">Play the tour</button>
@@ -651,9 +655,7 @@ header { flex-wrap: wrap; row-gap: 4px; }
           <span id="owner-msg" role="status"></span>
         </form>
       </div>
-    </div>
-  </section>
-</main>
+</footer>
 
 <script>
 /* Hosted tour: an owner who has unlocked (#owner) sends the passphrase with every /api call.
@@ -1585,6 +1587,6 @@ $('owner-form').addEventListener('submit', async e => {
 });
 initMode().then(showOwnerForm);
 </script>
-<script src="/static/tour/tour.js?v=17"></script>
+<script src="/static/tour/tour.js?v=19"></script>
 </body>
 </html>
