@@ -149,7 +149,7 @@
   // tile when the step is about time or money. No dimming, no glow. Drawn as HTML over the page so
   // it looks the same in every browser (Safari draws no CSS filters on SVG), and followed every
   // frame, so it keeps up when a node is dragged, the graph is zoomed or the page scrolls.
-  const PAD = 6;
+  const PAD = 12;
   const rings = []; let slots = [];
   S.spotIds = null;
 
@@ -166,7 +166,7 @@
       const tile = el.tagName === 'OUTPUT' ? el.closest('.metric') : (el.classList && el.classList.contains('metric') ? el : null);
       if (tile) { out.push({ el: tile, r: 12, pad: -3 }); return; }
       const card = el.querySelector && el.querySelector('rect.card');
-      out.push(card ? { el: card, r: 22, pad: PAD } : { el, r: 14, pad: PAD });   // the card's own corners are 16, plus the padding
+      out.push(card ? { el: card, r: 28, pad: PAD } : { el, r: 14, pad: PAD });   // the card's own corners are 16, plus the padding
     });
     return out.filter(t => t.el && t.el.isConnected);
   }
