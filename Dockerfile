@@ -8,7 +8,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.8.13 /uv /uvx /bin/
 WORKDIR /code
 
 # Dependencies first, so a change to the tour does not reinstall the world.
-COPY pyproject.toml README.md uv.lock ./
+COPY pyproject.toml Readme.md uv.lock ./
 RUN uv sync --frozen --no-install-project --no-dev
 
 COPY app ./app

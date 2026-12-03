@@ -3,6 +3,7 @@
 Kept in a small top-level module, away from `app/`, so server.py can declare its routes
 without loading the agent (see public_mode.py for why `app/` is heavy).
 """
+
 from __future__ import annotations
 
 from pydantic import BaseModel, Field

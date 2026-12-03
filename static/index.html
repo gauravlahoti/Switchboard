@@ -15,7 +15,7 @@
 <meta property="og:description" content="An IT service desk agent with fast decisions (a Decision model) and deep reasoning (an LLM). Watch a recorded run, step by step.">
 <meta property="og:url" content="https://switchboard.gauravlahoti.dev/">
 <meta name="theme-color" content="#f5f6f5">
-<link rel="stylesheet" href="/static/tour/tour.css?v=73">
+<link rel="stylesheet" href="/static/tour/tour.css?v=74">
 <script>
 (function () {
   // Light is the default, for visitors and for every recording. A saved choice, or ?theme=dark, still wins.
@@ -350,10 +350,10 @@ main { display: grid; grid-template-columns: var(--gw, min(52%, calc(820px * var
 .chip:disabled { opacity: .5; cursor: default; }
 /* Hosted tour: nothing can be typed. The server puts the tour-only class on the body, so a visitor
    never sees the composer; the owner unlock (#owner) removes the class. */
-.tour-note { display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: calc(14px * var(--u)); padding: calc(12px * var(--u)) calc(14px * var(--u)) calc(12px * var(--u)) calc(18px * var(--u)); background: var(--surface); border: 1px solid var(--line); border-radius: calc(16px * var(--u)); }
-.tour-note p { flex: 1 1 calc(300px * var(--u)); margin: 0; color: var(--muted); font-size: max(11px, calc(13.5px * var(--u))); line-height: 1.5; }
+.tour-note { display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: calc(10px * var(--u)); padding: calc(6px * var(--u)) calc(8px * var(--u)) calc(6px * var(--u)) calc(14px * var(--u)); background: var(--surface); border: 1px solid var(--line); border-radius: calc(12px * var(--u)); }
+.tour-note p { flex: 1 1 calc(300px * var(--u)); margin: 0; color: var(--muted); font-size: max(11px, calc(12px * var(--u))); line-height: 1.4; }
 .tour-note p b { color: var(--text); font-weight: 600; }
-.tour-play { flex: none; cursor: pointer; border: 0; font: inherit; font-weight: 600; font-size: max(11px, calc(13.5px * var(--u))); text-decoration: none; padding: calc(9px * var(--u)) calc(18px * var(--u)); border-radius: calc(12px * var(--u)); background: var(--brand); color: var(--on-brand); transition: opacity .15s; }
+.tour-play { flex: none; cursor: pointer; border: 0; font: inherit; font-weight: 600; font-size: max(11px, calc(12px * var(--u))); text-decoration: none; padding: calc(6px * var(--u)) calc(14px * var(--u)); border-radius: calc(9px * var(--u)); background: var(--brand); color: var(--on-brand); transition: opacity .15s; }
 .tour-play:hover { opacity: .9; }
 .tour-play:focus-visible { outline: 2px solid var(--jev); outline-offset: 2px; }
 .owner-form { flex: 1 1 100%; display: flex; align-items: center; gap: calc(8px * var(--u)); }
@@ -1589,6 +1589,6 @@ $('owner-form').addEventListener('submit', async e => {
 });
 initMode().then(showOwnerForm);
 </script>
-<script src="/static/tour/tour.js?v=70"></script>
+<script src="/static/tour/tour.js?v=71"></script>
 </body>
 </html>

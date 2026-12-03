@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import functools
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 from app import audit
-from app.identity import ANY, SELF, Requester
+from app.identity import ANY, Requester
 from app.store import store
 
 ALL_TOOLS = ("search_kb", "lookup_user", "reset_password", "create_ticket")
@@ -37,7 +38,12 @@ def ok(data: dict[str, Any], hint: str = "") -> dict[str, Any]:
 
 
 def err(code: str, message: str, hint: str = "") -> dict[str, Any]:
-    return {"status": "error", "code": code, "message": message, **({"hint": hint} if hint else {})}
+    return {
+        "status": "error",
+        "code": code,
+        "message": message,
+        **({"hint": hint} if hint else {}),
+    }
 
 
 def mask_email(email: str) -> str:
@@ -67,25 +73,49 @@ def build_tools(ctx: ToolContext) -> dict[str, Callable[..., dict[str, Any]]]:
     who = ctx.requester
     scope = who.scope
 
-    def govern(kind: str) -> Callable[[Callable[..., dict[str, Any]]], Callable[..., dict[str, Any]]]:
+    def govern(
+        kind: str,
+    ) -> Callable[[Callable[..., dict[str, Any]]], Callable[..., dict[str, Any]]]:
         def deco(fn: Callable[..., dict[str, Any]]) -> Callable[..., dict[str, Any]]:
             @functools.wraps(fn)
             def wrapper(*args: Any, **kwargs: Any) -> dict[str, Any]:
                 name = fn.__name__
                 started = time.perf_counter()
                 if name not in ctx.allowed or not who.can_use(name):
-                    result = err("not_permitted", f"{name} is not available to you for this request.",
-                                 "Say what you cannot do and open a ticket if create_ticket is available.")
+                    result = err(
+                        "not_permitted",
+                        f"{name} is not available to you for this request.",
+                        "Say what you cannot do and open a ticket if create_ticket is available.",
+                    )
                 else:
                     try:
                         result = fn(*args, **kwargs)
-                    except Exception as exc:  # noqa: BLE001
-                        audit.record("tool_exception", ctx.run_id, who.profile, tool=name, error=type(exc).__name__)
-                        result = err("tool_failed", f"{name} failed.", "Retry once, then open a ticket.")
+                    except Exception as exc:
+                        audit.record(
+                            "tool_exception",
+                            ctx.run_id,
+                            who.profile,
+                            tool=name,
+                            error=type(exc).__name__,
+                        )
+                        result = err(
+                            "tool_failed",
+                            f"{name} failed.",
+                            "Retry once, then open a ticket.",
+                        )
                 ms = round((time.perf_counter() - started) * 1000)
                 result["meta"] = {"tool": name, "kind": kind, "ms": ms}
-                audit.record("tool_result", ctx.run_id, who.profile, tool=name, kind=kind,
-                             args=kwargs or list(args), status=result["status"], code=result.get("code"), ms=ms)
+                audit.record(
+                    "tool_result",
+                    ctx.run_id,
+                    who.profile,
+                    tool=name,
+                    kind=kind,
+                    args=kwargs or list(args),
+                    status=result["status"],
+                    code=result.get("code"),
+                    ms=ms,
+                )
                 return result
 
             return wrapper
@@ -95,24 +125,55 @@ def build_tools(ctx: ToolContext) -> dict[str, Callable[..., dict[str, Any]]]:
     def _open_ticket(title: str, details: str, requester_id: str) -> dict[str, Any]:
         title, details = title.strip(), details.strip()
         if not 5 <= len(title) <= 80:
-            return err("bad_title", "The title must be 5 to 80 characters.", "Write a short summary of the problem.")
+            return err(
+                "bad_title",
+                "The title must be 5 to 80 characters.",
+                "Write a short summary of the problem.",
+            )
         if len(details) > 500:
-            return err("details_too_long", "Details are limited to 500 characters.", "Shorten them.")
+            return err(
+                "details_too_long",
+                "Details are limited to 500 characters.",
+                "Shorten them.",
+            )
         target = store.get_user(requester_id)
         if target is None:
-            return err("not_found", "No account matches that requester.", "Ask for the user id or work email.")
+            return err(
+                "not_found",
+                "No account matches that requester.",
+                "Ask for the user id or work email.",
+            )
         existing = store.recent_open_ticket(target["id"], title)
         if existing:
-            return ok({"ticket_id": existing["id"], "status": existing["status"], "priority": existing["priority"],
-                       "queue": existing["queue"], "duplicate": True},
-                      "An identical open ticket already exists, so no new one was created.")
+            return ok(
+                {
+                    "ticket_id": existing["id"],
+                    "status": existing["status"],
+                    "priority": existing["priority"],
+                    "queue": existing["queue"],
+                    "duplicate": True,
+                },
+                "An identical open ticket already exists, so no new one was created.",
+            )
         ticket = store.add_ticket(
-            requester_id=target["id"], title=title, details=details, priority=ctx.impact,
-            category=ctx.category, queue=QUEUES.get(ctx.category, "Service Desk"),
-            created_by=who.user_id, run_id=ctx.run_id,
+            requester_id=target["id"],
+            title=title,
+            details=details,
+            priority=ctx.impact,
+            category=ctx.category,
+            queue=QUEUES.get(ctx.category, "Service Desk"),
+            created_by=who.user_id,
+            run_id=ctx.run_id,
         )
-        return ok({"ticket_id": ticket["id"], "status": "open", "priority": ticket["priority"],
-                   "queue": ticket["queue"], "duplicate": False})
+        return ok(
+            {
+                "ticket_id": ticket["id"],
+                "status": "open",
+                "priority": ticket["priority"],
+                "queue": ticket["queue"],
+                "duplicate": False,
+            }
+        )
 
     tools: dict[str, Callable[..., dict[str, Any]]] = {}
 
@@ -132,8 +193,18 @@ def build_tools(ctx: ToolContext) -> dict[str, Callable[..., dict[str, Any]]]:
             return err("bad_query", "The query is too short.", "Use 2 to 8 keywords.")
         hits = store.search_kb(query)
         if not hits:
-            return ok({"articles": []}, "No article matched. Try other keywords or open a ticket.")
-        return ok({"articles": [{"id": h["id"], "title": h["title"], "steps": h["body"]} for h in hits]})
+            return ok(
+                {"articles": []},
+                "No article matched. Try other keywords or open a ticket.",
+            )
+        return ok(
+            {
+                "articles": [
+                    {"id": h["id"], "title": h["title"], "steps": h["body"]}
+                    for h in hits
+                ]
+            }
+        )
 
     tools["search_kb"] = search_kb
 
@@ -154,7 +225,11 @@ def build_tools(ctx: ToolContext) -> dict[str, Callable[..., dict[str, Any]]]:
             """
             user = store.get_user(identifier)
             if user is None:
-                return err("not_found", "No account matches that identifier.", "Ask for the user id or work email.")
+                return err(
+                    "not_found",
+                    "No account matches that identifier.",
+                    "Ask for the user id or work email.",
+                )
             return ok(_account(user))
 
     else:
@@ -170,7 +245,11 @@ def build_tools(ctx: ToolContext) -> dict[str, Callable[..., dict[str, Any]]]:
             account is locked.
             """
             user = store.get_user(who.user_id)
-            return ok(_account(user)) if user else err("not_found", "Your account was not found.")
+            return (
+                ok(_account(user))
+                if user
+                else err("not_found", "Your account was not found.")
+            )
 
     tools["lookup_user"] = lookup_user
 
@@ -189,18 +268,29 @@ def build_tools(ctx: ToolContext) -> dict[str, Callable[..., dict[str, Any]]]:
         if user is None:
             return err("not_found", "Your account was not found.")
         if not user["is_mfa_enabled"]:
-            return err("mfa_required", "MFA is not enrolled, so a reset cannot be verified.",
-                       "Open a ticket for Identity and Access.")
+            return err(
+                "mfa_required",
+                "MFA is not enrolled, so a reset cannot be verified.",
+                "Open a ticket for Identity and Access.",
+            )
         was_locked = store.unlock_account(user["id"])
-        return ok({"was_locked": was_locked, "account_unlocked": True,
-                   "reset_link_sent_to": mask_email(user["email"]), "link_valid_minutes": 30})
+        return ok(
+            {
+                "was_locked": was_locked,
+                "account_unlocked": True,
+                "reset_link_sent_to": mask_email(user["email"]),
+                "link_valid_minutes": 30,
+            }
+        )
 
     tools["reset_password"] = reset_password
 
     if scope.get("create_ticket") == ANY:
 
         @govern("write")
-        def create_ticket(title: str, details: str, requester_id: str = "") -> dict[str, Any]:  # type: ignore[misc]
+        def create_ticket(
+            title: str, details: str, requester_id: str = ""
+        ) -> dict[str, Any]:  # type: ignore[misc]
             """Open a service desk ticket, for yourself or on behalf of another employee.
 
             Use when: the problem needs a person (hardware, access approval, an unresolved fault), or the
@@ -237,4 +327,8 @@ def build_tools(ctx: ToolContext) -> dict[str, Callable[..., dict[str, Any]]]:
             return _open_ticket(title, details, who.user_id)
 
     tools["create_ticket"] = create_ticket
-    return {name: fn for name, fn in tools.items() if name in ctx.allowed and who.can_use(name)}
+    return {
+        name: fn
+        for name, fn in tools.items()
+        if name in ctx.allowed and who.can_use(name)
+    }

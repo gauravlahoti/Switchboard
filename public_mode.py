@@ -14,6 +14,7 @@ the whole agent, and a public visitor must never pay for (or reach) that.
 
 Pattern taken from the Agentic Harness (its public tour mode and owner unlock).
 """
+
 from __future__ import annotations
 
 import hmac
@@ -31,7 +32,9 @@ READ_METHODS = frozenset({"GET", "HEAD"})
 # The only writes an owner may make. Approvals carry the run id in the path.
 OWNER_ROUTES = frozenset({"/api/run", "/api/demo/reset"})
 OWNER_PREFIXES = ("/api/approve/",)
-PUBLIC_REFUSAL = "This is a read-only tour. To run Switchboard, run it on your own machine."
+PUBLIC_REFUSAL = (
+    "This is a read-only tour. To run Switchboard, run it on your own machine."
+)
 MAX_OWNER_MISSES = 10
 OWNER_WINDOW_SECONDS = 600.0
 SECURITY_HEADERS = {
@@ -77,7 +80,9 @@ class Gate:
 
     def health(self, owner: bool, given_header: bool) -> dict[str, object]:
         """What /api/health says. It never says anything about a key's value."""
-        mode = "owner" if self.public and owner else "public" if self.public else "local"
+        mode = (
+            "owner" if self.public and owner else "public" if self.public else "local"
+        )
         can_run = (not self.public) or owner
         has_key = bool(os.environ.get("TYPESAFE_API_KEY"))
         return {
@@ -95,12 +100,19 @@ def from_env(environ: Mapping[str, str] | None = None) -> Gate:
     if flag not in ("0", "1"):
         raise ValueError("SWITCHBOARD_PUBLIC must be 0 or 1")
     key = env.get("SWITCHBOARD_OWNER_KEY", "").strip() or None
-    hosts = tuple(h.strip() for h in env.get("SWITCHBOARD_ALLOWED_HOSTS", "").split(",") if h.strip())
+    hosts = tuple(
+        h.strip()
+        for h in env.get("SWITCHBOARD_ALLOWED_HOSTS", "").split(",")
+        if h.strip()
+    )
     return Gate(public=flag == "1", owner_key=key, allowed_hosts=hosts)
 
 
 def _versioned_clip(request: Request) -> bool:
-    return request.url.path.startswith("/static/tour/audio/") and "v" in request.query_params
+    return (
+        request.url.path.startswith("/static/tour/audio/")
+        and "v" in request.query_params
+    )
 
 
 def install(server: FastAPI, gate: Gate) -> None:

@@ -7,6 +7,7 @@ exported once from app/policy.toml. Re-run after editing the profiles or approve
 
 tests/unit/test_public_mode.py fails if the committed file drifts from policy.toml.
 """
+
 from __future__ import annotations
 
 import json

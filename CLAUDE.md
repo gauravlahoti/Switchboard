@@ -6,9 +6,11 @@ Gemini (System 2) loads a skill, uses tools and writes the reply, only where rea
 ## Run locally
 
 ```
-make install       # uv sync
+make setup         # uv sync --locked
+make hooks         # pre-commit: gitleaks, ruff (once)
 make serve         # console on http://127.0.0.1:5180 (needs TYPESAFE_API_KEY and GCP auth)
-make test          # offline unit tests: thresholds, routing, permissions, tools, audit
+make check         # everything CI runs: ruff lint + format check + offline unit tests
+make help          # all commands
 ```
 
 ## Environment
@@ -79,3 +81,15 @@ request -> intake (identity) -> input guardrails -> understand request
 
 A real specialist queue and an approver taken from SSO instead of the page's `by` field, `query_logs`, real SSO,
 Cloud Run deploy, a fallback tier when the Strong model returns 429.
+
+## Standards
+
+Same repo standards as the Agentic Harness repo. Details: `Contributing.md`, `Security.md`, `Changelog.md`.
+
+- **Never read or print `.env`.** The user fills it in. `AGENTS.md` points every coding agent here.
+- `make check` must pass before a change is called done. CI runs the same command, plus a gitleaks scan.
+- **File names:** no ALL-CAPS. Root docs are Title case (`Readme.md`, `Security.md`). Exceptions: `CLAUDE.md`, `AGENTS.md`, `SKILL.md`.
+- **Voice and copy:** plain, human sentences. No em-dashes in user-facing text.
+- **Tour assets:** bump the `?v=` on `static/tour/tour.js` and `tour.css` in `static/index.html` on every change, or browsers keep the old files. Voice clips (`static/tour/audio/`) are git-ignored and ship in the image only.
+- **Deploy:** `make deploy-tour` (Cloud Run `switchboard`, `gcp-experiments-490306`, us-central1). Never `agents-cli deploy`.
+- **Commits:** Conventional Commits. Update `Changelog.md` with each change. Commit at meaningful points; push only when asked.

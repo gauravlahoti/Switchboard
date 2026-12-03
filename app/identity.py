@@ -71,7 +71,9 @@ def resolve(profile_id: str) -> Requester:
         raise UnknownProfile(profile_id)
     person = store.get_user(prof["person"])
     if person is None:
-        raise ValueError(f"profile {profile_id}: person {prof['person']!r} not in the directory")
+        raise ValueError(
+            f"profile {profile_id}: person {prof['person']!r} not in the directory"
+        )
     return Requester(
         profile=profile_id,
         label=prof["label"],
@@ -93,11 +95,11 @@ def catalog() -> list[dict[str, Any]]:
             "label": prof["label"],
             "title": prof["title"],
             "approves": sorted(
-                t for t, who in policy().get("safety", {}).get("approvers", {}).items() if pid in who
+                t
+                for t, who in policy().get("safety", {}).get("approvers", {}).items()
+                if pid in who
             ),
-            "tools": [
-                {"name": t, "scope": prof["scope"][t]} for t in prof["tools"]
-            ],
+            "tools": [{"name": t, "scope": prof["scope"][t]} for t in prof["tools"]],
         }
         for pid, prof in policy()["profiles"].items()
     ]

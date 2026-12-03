@@ -5,7 +5,7 @@
 !Dockerfile
 !pyproject.toml
 !uv.lock
-!README.md
+!Readme.md
 !server.py
 !public_mode.py
 !run_models.py

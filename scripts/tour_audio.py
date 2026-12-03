@@ -17,6 +17,7 @@ ElevenLabs: the key is read from ELEVENLABS_API_KEY in the environment or the gi
 .env.local, and is never printed. The voice is ELEVENLABS_VOICE_ID (default: the "Gaurav" clone the
 Agentic Harness tour was voiced with) or, failing that, the voice whose name contains "gaurav".
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -38,7 +39,9 @@ EXTS = (".mp3", ".wav", ".m4a", ".webm", ".aac", ".flac", ".ogg")
 # The Gaurav clone the Agentic Harness tour was voiced with (that project's notes, D-181). Check it
 # is still on the account; override with ELEVENLABS_VOICE_ID.
 DEFAULT_VOICE_ID = "DN4vZODiJl45AFhmdQg7"
-DEFAULT_MODEL = "eleven_v4"  # the model the harness clips used; override with ELEVENLABS_MODEL
+DEFAULT_MODEL = (
+    "eleven_v4"  # the model the harness clips used; override with ELEVENLABS_MODEL
+)
 WPS = 2.4  # words a second, for estimates only
 
 
@@ -64,7 +67,18 @@ def need(tool: str) -> None:
 
 
 def duration(path: Path) -> float:
-    out = run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(path)])
+    out = run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "default=nw=1:nk=1",
+            str(path),
+        ]
+    )
     return round(float(out.stdout.strip()), 2)
 
 
@@ -90,18 +104,34 @@ def cmd_export() -> None:
         "it to finish, so a clip can be any natural length.",
         "",
         "**Reading notes.** Say *Jev* as written. Say *LLM* as three letters. Say the last line's address",
-        "as \"gauravlahoti dot dev\". Numbers are already spelled out. Keep a calm, plain pace: short",
+        'as "gauravlahoti dot dev". Numbers are already spelled out. Keep a calm, plain pace: short',
         "sentences with a small pause between them.",
         "",
     ]
-    for cut, label in (("highlight", "Highlight (LinkedIn, under 3 minutes)"), ("full", "Full tour (YouTube, under 5 minutes)"), ("short", "Short (under 1 minute)")):
+    for cut, label in (
+        ("highlight", "Highlight (LinkedIn, under 3 minutes)"),
+        ("full", "Full tour (YouTube, under 5 minutes)"),
+        ("short", "Short (under 1 minute)"),
+    ):
         sel = [b for b in bs if cut in cuts_of(b)]
         words = sum(len(b["say"].split()) for b in sel)
-        lines.append(f"- **{label}:** {len(sel)} steps, {words} words, about {(words / WPS + 0.5 * len(sel)) / 60:.1f} minutes")
-    lines += ["", "Steps in the Short and the Highlight reuse the same clips, so each line is recorded once.", ""]
+        lines.append(
+            f"- **{label}:** {len(sel)} steps, {words} words, about {(words / WPS + 0.5 * len(sel)) / 60:.1f} minutes"
+        )
+    lines += [
+        "",
+        "Steps in the Short and the Highlight reuse the same clips, so each line is recorded once.",
+        "",
+    ]
     for b in bs:
         w = len(b["say"].split())
-        lines += [f"## {b['id']}", f"*{b['title']}* · in: {', '.join(cuts_of(b))} · {w} words, about {w / WPS:.0f} s", "", f"> {b['say']}", ""]
+        lines += [
+            f"## {b['id']}",
+            f"*{b['title']}* · in: {', '.join(cuts_of(b))} · {w} words, about {w / WPS:.0f} s",
+            "",
+            f"> {b['say']}",
+            "",
+        ]
     DOC.parent.mkdir(exist_ok=True)
     DOC.write_text("\n".join(lines), encoding="utf-8")
     print(f"wrote {DOC.relative_to(ROOT)} ({len(bs)} steps)")
@@ -119,7 +149,10 @@ def cmd_status() -> None:
         have = [b["id"] for b in beats() if b["id"] in m]
         missing = [b["id"] for b in beats() if b["id"] not in m]
         total = sum(m[i]["seconds"] for i in have)
-        print(f"{name}: {len(have)}/{len(beats())} clips, {total / 60:.1f} min" + (f"  missing: {', '.join(missing)}" if missing else ""))
+        print(
+            f"{name}: {len(have)}/{len(beats())} clips, {total / 60:.1f} min"
+            + (f"  missing: {', '.join(missing)}" if missing else "")
+        )
 
 
 # --- the clip pipeline ----------------------------------------------------------------------
@@ -131,11 +164,38 @@ CLEAN = (
 )
 
 
-def install(src: Path, dest_dir: Path, beat_id: str, manifest: dict, draft: bool = False, note: str = "") -> bool:
+def install(
+    src: Path,
+    dest_dir: Path,
+    beat_id: str,
+    manifest: dict,
+    draft: bool = False,
+    note: str = "",
+) -> bool:
     """Trim silence, level to -16 LUFS, mono mp3, and record its length."""
     dest_dir.mkdir(parents=True, exist_ok=True)
     out = dest_dir / f"{beat_id}.mp3"
-    r = run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-af", CLEAN, "-ac", "1", "-ar", "44100", "-c:a", "libmp3lame", "-q:a", "3", str(out)])
+    r = run(
+        [
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-i",
+            str(src),
+            "-af",
+            CLEAN,
+            "-ac",
+            "1",
+            "-ar",
+            "44100",
+            "-c:a",
+            "libmp3lame",
+            "-q:a",
+            "3",
+            str(out),
+        ]
+    )
     if r.returncode or not out.is_file():
         print(f"  {beat_id}: ffmpeg failed: {r.stderr.strip()[:160]}")
         return False
@@ -157,7 +217,9 @@ def cmd_ingest(folder: str) -> None:
     for p in sorted(src_dir.iterdir()):
         if p.suffix.lower() in EXTS and p.stem in ids:
             ok = install(p, AUDIO, p.stem, m)
-            print(f"  {p.stem}: {'installed, %.1f s' % m[p.stem]['seconds'] if ok else 'FAILED'}")
+            print(
+                f"  {p.stem}: {'installed, %.1f s' % m[p.stem]['seconds'] if ok else 'FAILED'}"
+            )
             done += ok
     for p in sorted(src_dir.iterdir()):
         if p.suffix.lower() in EXTS and p.stem not in ids:
@@ -179,11 +241,26 @@ def cmd_draft() -> None:
     for b in beats():
         with tempfile.TemporaryDirectory() as td:
             aiff = Path(td) / "x.aiff"
-            run(["say", "-v", voice, "-r", "170", "-o", str(aiff), b["say"].replace("gauravlahoti dot dev", "gauravlahoti dot dev")])
+            run(
+                [
+                    "say",
+                    "-v",
+                    voice,
+                    "-r",
+                    "170",
+                    "-o",
+                    str(aiff),
+                    b["say"].replace("gauravlahoti dot dev", "gauravlahoti dot dev"),
+                ]
+            )
             ok = install(aiff, DRAFT, b["id"], m, draft=True)
-            print(f"  {b['id']}: {'%.1f s' % m[b['id']]['seconds'] if ok else 'FAILED'}")
+            print(
+                f"  {b['id']}: {'%.1f s' % m[b['id']]['seconds'] if ok else 'FAILED'}"
+            )
     save_manifest(DRAFT, m)
-    print(f"draft voice ({voice}) written to {DRAFT.relative_to(ROOT)}. Play it with ?audio=draft. It is a placeholder.")
+    print(
+        f"draft voice ({voice}) written to {DRAFT.relative_to(ROOT)}. Play it with ?audio=draft. It is a placeholder."
+    )
 
 
 # --- ElevenLabs, in Gaurav's voice ------------------------------------------------------------
@@ -206,27 +283,50 @@ def cmd_elevenlabs(force: bool) -> None:
     need("ffmpeg")
     key = secret("ELEVENLABS_API_KEY")
     if not key:
-        sys.exit("No ELEVENLABS_API_KEY in the environment or .env.local. Add one line, ELEVENLABS_API_KEY=..., then run this again.")
+        sys.exit(
+            "No ELEVENLABS_API_KEY in the environment or .env.local. Add one line, ELEVENLABS_API_KEY=..., then run this again."
+        )
     headers = {"xi-api-key": key}
     model = secret("ELEVENLABS_MODEL") or DEFAULT_MODEL
     voice = secret("ELEVENLABS_VOICE_ID") or DEFAULT_VOICE_ID
-    with httpx.Client(base_url="https://api.elevenlabs.io", headers=headers, timeout=120) as c:
+    with httpx.Client(
+        base_url="https://api.elevenlabs.io", headers=headers, timeout=120
+    ) as c:
         v = c.get(f"/v1/voices/{voice}")
-        if v.status_code != 200:  # the default id may not be on this account: look the voice up by name
-            found = [x for x in c.get("/v1/voices").json().get("voices", []) if "gaurav" in x.get("name", "").lower()]
+        if (
+            v.status_code != 200
+        ):  # the default id may not be on this account: look the voice up by name
+            found = [
+                x
+                for x in c.get("/v1/voices").json().get("voices", [])
+                if "gaurav" in x.get("name", "").lower()
+            ]
             if not found:
-                sys.exit("No voice with 'gaurav' in its name on this account. Set ELEVENLABS_VOICE_ID.")
+                sys.exit(
+                    "No voice with 'gaurav' in its name on this account. Set ELEVENLABS_VOICE_ID."
+                )
             voice = found[0]["voice_id"]
             print(f"using the voice named {found[0]['name']!r}")
         m = load_manifest(AUDIO)
         spoken = 0
         for b in beats():
             h = text_hash(b["say"], f"{voice}|{model}")
-            if not force and m.get(b["id"], {}).get("h") == h and (AUDIO / f"{b['id']}.mp3").is_file():
+            if (
+                not force
+                and m.get(b["id"], {}).get("h") == h
+                and (AUDIO / f"{b['id']}.mp3").is_file()
+            ):
                 print(f"  {b['id']}: unchanged, skipped")
                 continue
-            r = c.post(f"/v1/text-to-speech/{voice}", params={"output_format": "mp3_44100_128"},
-                       json={"text": b["say"], "model_id": model, "voice_settings": {"stability": 0.5, "similarity_boost": 0.8}})
+            r = c.post(
+                f"/v1/text-to-speech/{voice}",
+                params={"output_format": "mp3_44100_128"},
+                json={
+                    "text": b["say"],
+                    "model_id": model,
+                    "voice_settings": {"stability": 0.5, "similarity_boost": 0.8},
+                },
+            )
             if r.status_code != 200:
                 print(f"  {b['id']}: ElevenLabs said {r.status_code}: {r.text[:140]}")
                 continue
@@ -247,17 +347,34 @@ def cmd_elevenlabs(force: bool) -> None:
 def speech_span(path: Path) -> tuple[float, float, list[float]]:
     """(start, end, pauses): where speech begins and ends, and the midpoints of inner pauses."""
     import re
+
     total = duration(path)
-    r = run(["ffmpeg", "-i", str(path), "-af", "silencedetect=noise=-35dB:d=0.14", "-f", "null", "-"])
+    r = run(
+        [
+            "ffmpeg",
+            "-i",
+            str(path),
+            "-af",
+            "silencedetect=noise=-35dB:d=0.14",
+            "-f",
+            "null",
+            "-",
+        ]
+    )
     starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", r.stderr)]
     ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", r.stderr)]
-    return 0.0, total, [round((a + b) / 2, 2) for a, b in zip(starts, ends) if 0.3 < a < total - 0.3]
+    return (
+        0.0,
+        total,
+        [round((a + b) / 2, 2) for a, b in zip(starts, ends) if 0.3 < a < total - 0.3],
+    )
 
 
 def cmd_align() -> None:
     """Estimate when each word is spoken: pauses found in the audio anchor the sentence ends, and the
     words inside a sentence share its time by length. Stored as word end times in the manifest."""
     import re
+
     need("ffmpeg")
     m = load_manifest(AUDIO)
     for b in beats():
@@ -271,7 +388,13 @@ def cmd_align() -> None:
         if not sent_ends or sent_ends[-1] != len(words) - 1:
             sent_ends.append(len(words) - 1)
         # sentence boundaries in time: use a detected pause if there is one near the proportional guess
-        weight = [len(re.sub(r"\W", "", w)) + 2 + (4 if re.search(r"[,;:]$", w) else 0) + (9 if re.search(r"[.!?]$", w) else 0) for w in words]
+        weight = [
+            len(re.sub(r"\W", "", w))
+            + 2
+            + (4 if re.search(r"[,;:]$", w) else 0)
+            + (9 if re.search(r"[.!?]$", w) else 0)
+            for w in words
+        ]
         cum = [0.0]
         for w in weight:
             cum.append(cum[-1] + w)
@@ -280,15 +403,21 @@ def cmd_align() -> None:
         for g in guess:
             near = [p for p in pauses if abs(p - g) < 0.18 * total and p not in used]
             if near:
-                p = min(near, key=lambda x: abs(x - g)); used.add(p); bounds.append(p)
+                p = min(near, key=lambda x: abs(x - g))
+                used.add(p)
+                bounds.append(p)
             else:
                 bounds.append(g)
         bounds = sorted(bounds) + [total]
         ends, lo, t0 = [], 0, 0.0
         for k, e in enumerate(sent_ends):
-            seg = weight[lo:e + 1]; tot = sum(seg) or 1; t1 = bounds[k]; acc = 0.0
+            seg = weight[lo : e + 1]
+            tot = sum(seg) or 1
+            t1 = bounds[k]
+            acc = 0.0
             for w in seg:
-                acc += w; ends.append(round(t0 + (t1 - t0) * acc / tot, 2))
+                acc += w
+                ends.append(round(t0 + (t1 - t0) * acc / tot, 2))
             lo, t0 = e + 1, t1
         m[b["id"]]["w"] = ends
         print(f"  {b['id']}: {len(words)} words over {total:.1f} s")

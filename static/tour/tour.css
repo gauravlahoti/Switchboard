@@ -506,3 +506,22 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
 @media (prefers-reduced-motion: reduce) { .w-pick i, .wt-play { animation: none !important; } }
 
 @media (max-width: 700px) and (orientation: portrait) { .tour-only .graph-pane { height: 72dvh; } }
+
+/* Before the tour plays the dock only holds the one-line read-only note, so it stays slim. The
+   guide needs the full height, so the dock grows back once the tour is live. */
+@media (min-width: 901px) {
+  body.tour-only:not(.tour-live) { --dock-h: 60px; }
+  body.tour-only { transition: grid-template-rows .3s ease; }
+}
+
+/* A slimmer guide dock on desktop: smaller caption and orb, so the bar takes less of the page. */
+@media (min-width: 901px) {
+  :root { --dock-h: 88px; }
+  .g-say { font-size: 12.5px; line-height: 1.4; height: 4.2em; }
+  .guide .g-orb { width: 52px; height: 52px; margin-left: 0; }
+  .g-top { font-size: 10px; }
+}
+@media (min-width: 901px) and (max-width: 1320px) {
+  :root { --dock-h: 104px; }
+  .g-say { height: 5.6em; }
+}

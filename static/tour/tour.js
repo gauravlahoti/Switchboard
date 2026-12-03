@@ -136,11 +136,14 @@
       S.narr.ms = S.narr.left = ((clip.seconds || ms / 1000) * 1000) + 250;
       a.addEventListener('ended', () => { if (S.audio === a) S.narr.done = true; });
       a.addEventListener('error', () => { if (S.audio === a) { S.audio = null; } }); // fall back to the timer
-      if (S.playing) a.play().catch(() => { S.audio = null; });
+      if (S.playing) a.play().catch(() => { if (S.audio === a) S.audio = null; });
     }
   }
 
-  function stopAudio() { if (S.audio) { S.audio.pause(); S.audio = null; } }
+  // Every clip is tracked: a stale play() rejection used to null S.audio while a newer clip was
+  // playing, so Exit could not find it and the voice carried on.
+  const clips = new Set();
+  function stopAudio() { clips.forEach(a => a.pause()); clips.clear(); if (S.audio) { S.audio.pause(); S.audio = null; } }
 
   // ---------------------------------------------------------------- beats
 
@@ -198,6 +201,7 @@
    *  frequencies shape the ring. The audio context is made on the first click (a browser allows
    *  sound only after one); without it the orb still moves, on a gentle rhythm. */
   function hear(a) {
+    clips.add(a);
     try {
       if (!S.ac) { S.ac = new (window.AudioContext || window.webkitAudioContext)(); S.an = S.ac.createAnalyser(); S.an.fftSize = 128; S.an.connect(S.ac.destination); }
       if (S.ac.state === 'suspended') S.ac.resume().catch(() => {});
@@ -341,7 +345,7 @@
     }
     showBeat(i);
     S.hold = false;
-    if (S.playing && S.audio) S.audio.play().catch(() => { S.audio = null; });
+    if (S.playing && S.audio) { const a = S.audio; a.play().catch(() => { if (S.audio === a) S.audio = null; }); }
   }
 
   function finish() {
@@ -416,7 +420,7 @@
     a.addEventListener('ended', () => { if (S.audio === a) S.narr.done = true; });
     a.addEventListener('error', () => { if (S.audio === a) S.audio = null; });
     a.addEventListener('loadedmetadata', () => { try { a.currentTime = Math.min(at, Math.max(0, (a.duration || at) - 0.05)); } catch { /* ignore */ } }, { once: true });
-    if (S.playing) a.play().catch(() => { S.audio = null; });
+    if (S.playing) a.play().catch(() => { if (S.audio === a) S.audio = null; });
   }
 
   async function start(cut) {

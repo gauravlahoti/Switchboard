@@ -4,6 +4,7 @@ Moved out of server.py so a hosted tour can serve its page without loading any o
 server.py imports this module on first use: at startup when running locally, and only on
 an owner's first call when hosted. Behaviour is unchanged from when it lived in server.py.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -31,6 +32,7 @@ _session_svc = InMemorySessionService()
 _runner = Runner(app=adk_app, session_service=_session_svc)
 # Stream model text as it is written, so the first words appear before the answer is finished
 RUN_CONFIG = RunConfig(streaming_mode=StreamingMode.SSE)
+_background: set[asyncio.Task[None]] = set()
 
 # Maps ADK node names to the graph node ids in the UI
 NODE_MAP: dict[str, str] = {
@@ -45,10 +47,25 @@ NODE_MAP: dict[str, str] = {
     "reply_to_user": "n-reply",
 }
 NEXT: dict[str, str] = {"n-intake": "n-guard", "n-plan": "n-handle"}
-GUARD_NEXT: dict[str, str] = {"proceed": "n-understand", "hold": "n-hold", "block": "n-block", "decline": "n-block"}
-UNDERSTAND_NEXT: dict[str, str] = {"reply": "n-reply", "handle": "n-plan", "specialist": "n-hold"}
+GUARD_NEXT: dict[str, str] = {
+    "proceed": "n-understand",
+    "hold": "n-hold",
+    "block": "n-block",
+    "decline": "n-block",
+}
+UNDERSTAND_NEXT: dict[str, str] = {
+    "reply": "n-reply",
+    "handle": "n-plan",
+    "specialist": "n-hold",
+}
 # Nodes whose text goes straight to the person, in priority order
-FINAL_NODES = ("hold_review", "block_request", "specialist_review", "handle_request", "reply_to_user")
+FINAL_NODES = (
+    "hold_review",
+    "block_request",
+    "specialist_review",
+    "handle_request",
+    "reply_to_user",
+)
 LLM_NODES = {"handle_llm": "n-handle", "reply_llm": "n-reply"}
 LLM_AUTHORS = frozenset(LLM_NODES)
 
@@ -73,7 +90,11 @@ async def reset_demo() -> dict[str, str]:
 def _friendly_error(exc: Exception) -> str:
     """People see a plain sentence. The full error stays in the server log."""
     text = str(exc)
-    if "429" in text or "RESOURCE_EXHAUSTED" in text or "ResourceExhausted" in type(exc).__name__:
+    if (
+        "429" in text
+        or "RESOURCE_EXHAUSTED" in text
+        or "ResourceExhausted" in type(exc).__name__
+    ):
         return "The model service is busy right now. Please try again in a moment."
     if "TYPESAFE_API_KEY" in text:
         return "The fast-read service is not configured. Add TYPESAFE_API_KEY to .env."
@@ -91,13 +112,23 @@ def _summarize(name: str, resp: dict[str, Any]) -> str:
     d = resp.get("data", {})
     if name == "search_kb":
         arts = d.get("articles", [])
-        return f"{len(arts)} article{'s' if len(arts) != 1 else ''}" + (f": {arts[0]['title']}" if arts else "")
+        return f"{len(arts)} article{'s' if len(arts) != 1 else ''}" + (
+            f": {arts[0]['title']}" if arts else ""
+        )
     if name == "lookup_user":
-        return f"{d.get('department')}, " + ("account locked" if d.get("account_locked") else "account active")
+        return f"{d.get('department')}, " + (
+            "account locked" if d.get("account_locked") else "account active"
+        )
     if name == "reset_password":
-        return "account unlocked, reset link sent" if d.get("account_unlocked") else "no change"
+        return (
+            "account unlocked, reset link sent"
+            if d.get("account_unlocked")
+            else "no change"
+        )
     if name == "create_ticket":
-        return f"ticket {d.get('ticket_id')} in {d.get('queue')}" + (" (already open)" if d.get("duplicate") else "")
+        return f"ticket {d.get('ticket_id')} in {d.get('queue')}" + (
+            " (already open)" if d.get("duplicate") else ""
+        )
     return "done"
 
 
@@ -114,31 +145,49 @@ def _nested_events(event: Any, tier: str, node: str = "") -> list[dict[str, Any]
         args = audit.mask(dict(call.args or {}))
         if call.name in harness.SKILL_TOOL_NAMES:
             if call.name == "load_skill":
-                out.append({"type": "skill", "name": args.get("skill_name"), "resource": args.get("file_path")})
+                out.append(
+                    {
+                        "type": "skill",
+                        "name": args.get("skill_name"),
+                        "resource": args.get("file_path"),
+                    }
+                )
         else:
             out.append({"type": "tool_call", "name": call.name, "args": args})
     for resp in event.get_function_responses() or []:
         if resp.name in harness.SKILL_TOOL_NAMES:
             continue
         body = dict(resp.response or {})
-        out.append({
-            "type": "tool_result",
-            "name": resp.name,
-            "status": body.get("status", "ok"),
-            "code": body.get("code"),
-            "ms": (body.get("meta") or {}).get("ms"),
-            "summary": _summarize(resp.name, body),
-        })
+        out.append(
+            {
+                "type": "tool_result",
+                "name": resp.name,
+                "status": body.get("status", "ok"),
+                "code": body.get("code"),
+                "ms": (body.get("meta") or {}).get("ms"),
+                "summary": _summarize(resp.name, body),
+            }
+        )
     um = event.usage_metadata
     if um and (um.prompt_token_count or um.candidates_token_count):
         cfg = harness.tier_config(tier)
         tokens_in = um.prompt_token_count or 0
-        tokens_out = (um.candidates_token_count or 0) + (getattr(um, "thoughts_token_count", 0) or 0)
-        out.append({
-            "type": "usage", "bucket": "s2", "calls": 1, "input_tokens": tokens_in, "output_tokens": tokens_out,
-            "cost_usd": harness.cost_usd(tier, tokens_in, tokens_out), "model": cfg["model"], "label": cfg["label"],
-            "node": node,
-        })
+        tokens_out = (um.candidates_token_count or 0) + (
+            getattr(um, "thoughts_token_count", 0) or 0
+        )
+        out.append(
+            {
+                "type": "usage",
+                "bucket": "s2",
+                "calls": 1,
+                "input_tokens": tokens_in,
+                "output_tokens": tokens_out,
+                "cost_usd": harness.cost_usd(tier, tokens_in, tokens_out),
+                "model": cfg["model"],
+                "label": cfg["label"],
+                "node": node,
+            }
+        )
     return out
 
 
@@ -150,11 +199,15 @@ async def start_run(req: RunRequest) -> RunResponse:
     run_id = str(uuid.uuid4())
     q: asyncio.Queue = asyncio.Queue()
     _runs[run_id] = q
-    ticket_json = json.dumps({"text": req.text, "profile": req.profile, "run_id": run_id})
+    ticket_json = json.dumps(
+        {"text": req.text, "profile": req.profile, "run_id": run_id}
+    )
 
     async def _run() -> None:
         user_id = f"ui-{run_id[:8]}"
-        session = await _session_svc.create_session(app_name=adk_app.name, user_id=user_id)
+        session = await _session_svc.create_session(
+            app_name=adk_app.name, user_id=user_id
+        )
         new_message = Content(role="user", parts=[Part(text=ticket_json)])
         seen_svgids: set[str] = set()
         texts: dict[str, str] = {}
@@ -162,7 +215,9 @@ async def start_run(req: RunRequest) -> RunResponse:
         path = ""
         started = time.perf_counter()
         t_prev = started
-        call_started = started  # when the current model call began, for time to first token
+        call_started = (
+            started  # when the current model call began, for time to first token
+        )
         got_token = False
 
         async def emit(ev: dict[str, Any]) -> None:
@@ -175,7 +230,10 @@ async def start_run(req: RunRequest) -> RunResponse:
         await emit({"type": "node_start", "node": "n-intake"})
         try:
             async for event in _runner.run_async(
-                user_id=user_id, session_id=session.id, new_message=new_message, run_config=RUN_CONFIG
+                user_id=user_id,
+                session_id=session.id,
+                new_message=new_message,
+                run_config=RUN_CONFIG,
             ):
                 node_name = _node_name_from_path(event.node_info.path)
                 svg_id = NODE_MAP.get(node_name)
@@ -187,8 +245,15 @@ async def start_run(req: RunRequest) -> RunResponse:
                         if chunk:
                             if not got_token:
                                 got_token = True
-                                await emit({"type": "ttft", "node": gnode,
-                                            "ms": round((time.perf_counter() - call_started) * 1000)})
+                                await emit(
+                                    {
+                                        "type": "ttft",
+                                        "node": gnode,
+                                        "ms": round(
+                                            (time.perf_counter() - call_started) * 1000
+                                        ),
+                                    }
+                                )
                             await emit({"type": "token", "node": gnode, "text": chunk})
                         continue
                     if got_token and event.get_function_calls():
@@ -203,19 +268,39 @@ async def start_run(req: RunRequest) -> RunResponse:
                 if svg_id and svg_id not in seen_svgids:
                     seen_svgids.add(svg_id)
                     now = time.perf_counter()
-                    await emit({"type": "node_done", "node": svg_id, "ms": round((now - t_prev) * 1000)})
+                    await emit(
+                        {
+                            "type": "node_done",
+                            "node": svg_id,
+                            "ms": round((now - t_prev) * 1000),
+                        }
+                    )
                     t_prev = now
                     nxt = NEXT.get(svg_id)
                     if svg_id == "n-intake":
                         who = getattr(event.output, "requester", None) or {}
-                        await emit({"type": "identity", "profile": who.get("profile"), "label": who.get("label"),
-                                     "title": who.get("title"), "tools": who.get("tools", [])})
+                        await emit(
+                            {
+                                "type": "identity",
+                                "profile": who.get("profile"),
+                                "label": who.get("label"),
+                                "title": who.get("title"),
+                                "tools": who.get("tools", []),
+                            }
+                        )
                     if svg_id == "n-guard":
                         guard = getattr(event.output, "guardrail", None)
                         if guard:
                             await emit({"type": "guard", "data": guard})
                             if guard.get("usage"):
-                                await emit({"type": "usage", "bucket": "s1", "node": "n-guard", **guard["usage"]})
+                                await emit(
+                                    {
+                                        "type": "usage",
+                                        "bucket": "s1",
+                                        "node": "n-guard",
+                                        **guard["usage"],
+                                    }
+                                )
                             nxt = GUARD_NEXT.get(guard.get("verdict", ""))
                     if svg_id == "n-understand":
                         und = getattr(event.output, "understanding", None)
@@ -224,7 +309,14 @@ async def start_run(req: RunRequest) -> RunResponse:
                             tier = (und.get("plan") or {}).get("tier", "lite")
                             await emit({"type": "understand", "data": und})
                             if und.get("usage"):
-                                await emit({"type": "usage", "bucket": "s1", "node": "n-understand", **und["usage"]})
+                                await emit(
+                                    {
+                                        "type": "usage",
+                                        "bucket": "s1",
+                                        "node": "n-understand",
+                                        **und["usage"],
+                                    }
+                                )
                             nxt = UNDERSTAND_NEXT.get(path)
                     if svg_id == "n-plan":
                         plan = getattr(event.output, "plan", None)
@@ -232,7 +324,14 @@ async def start_run(req: RunRequest) -> RunResponse:
                             tier = plan.get("tier", tier)
                             await emit({"type": "plan", "data": plan})
                             if plan.get("usage"):
-                                await emit({"type": "usage", "bucket": "s1", "node": "n-plan", **plan["usage"]})
+                                await emit(
+                                    {
+                                        "type": "usage",
+                                        "bucket": "s1",
+                                        "node": "n-plan",
+                                        **plan["usage"],
+                                    }
+                                )
                     if nxt:
                         await emit({"type": "node_start", "node": nxt})
                         if nxt in ("n-handle", "n-reply"):
@@ -246,10 +345,15 @@ async def start_run(req: RunRequest) -> RunResponse:
                             texts[node_name] = texts.get(node_name, "") + part.text
 
             reply = next((texts[n] for n in FINAL_NODES if texts.get(n)), "")
-            audit.record("run_complete", run_id, req.profile, path=path or "guardrail",
-                         ms=round((time.perf_counter() - started) * 1000))
+            audit.record(
+                "run_complete",
+                run_id,
+                req.profile,
+                path=path or "guardrail",
+                ms=round((time.perf_counter() - started) * 1000),
+            )
             await emit({"type": "complete", "reply": reply.strip(), "route": path})
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             log.exception("run failed")
             audit.record("run_error", run_id, req.profile, error=type(exc).__name__)
             await emit({"type": "error", "message": _friendly_error(exc)})
@@ -257,20 +361,36 @@ async def start_run(req: RunRequest) -> RunResponse:
             approvals.detach(run_id)
             await q.put(None)  # sentinel
 
-    asyncio.create_task(_run())
+    task = asyncio.create_task(_run())
+    _background.add(task)  # keep a reference, or the loop may drop a running task
+    task.add_done_callback(_background.discard)
     return RunResponse(run_id=run_id)
 
 
 async def approve(run_id: str, body: ApprovalDecision) -> dict[str, str]:
     if not approvals.waiting(run_id, body.id):
-        raise HTTPException(status_code=404, detail="nothing is waiting for that approval")
+        raise HTTPException(
+            status_code=404, detail="nothing is waiting for that approval"
+        )
     if not approvals.may_answer(run_id, body.id, body.by):
         audit.record("approval_refused", run_id, body.by, approval=body.id)
-        await approvals.emit(run_id, {"type": "approval_refused", "id": body.id, "by": body.by})
-        raise HTTPException(status_code=403, detail="that person cannot approve this action")
+        await approvals.emit(
+            run_id, {"type": "approval_refused", "id": body.id, "by": body.by}
+        )
+        raise HTTPException(
+            status_code=403, detail="that person cannot approve this action"
+        )
     # The person's click is part of the run, so a recording can replay it. The page ignores
     # event types it does not know, so live use is unchanged.
-    await approvals.emit(run_id, {"type": "approval_input", "id": body.id, "by": body.by, "approve": body.approve})
+    await approvals.emit(
+        run_id,
+        {
+            "type": "approval_input",
+            "id": body.id,
+            "by": body.by,
+            "approve": body.approve,
+        },
+    )
     approvals.decide(run_id, body.id, body.approve, body.by)
     return {"status": "approved" if body.approve else "declined"}
 
@@ -287,7 +407,7 @@ async def stream_run(run_id: str) -> EventSourceResponse:
                 if payload is None:
                     break
                 yield {"data": json.dumps(payload)}
-        except asyncio.TimeoutError:
+        except TimeoutError:
             yield {"data": json.dumps({"type": "error", "message": "timeout"})}
         finally:
             _runs.pop(run_id, None)

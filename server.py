@@ -7,6 +7,7 @@ Two modes, chosen by SWITCHBOARD_PUBLIC (see public_mode.py):
 
 The live agent (ADK workflow, Jev, Gemini) lives in app/live.py.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -29,6 +30,7 @@ from run_models import ApprovalDecision, RunRequest, RunResponse  # noqa: E402
 
 gate = public_mode.from_env()
 server = FastAPI(title="Switchboard")
+_background: set[asyncio.Task[None]] = set()
 public_mode.install(server, gate)
 
 UI_PATH = Path(__file__).parent / "static" / "index.html"
@@ -49,17 +51,22 @@ async def index() -> Response:
     if gate.public:
         # A hosted copy marks the page before the first paint, so a visitor never sees the
         # composer flash up before it is hidden. An owner who has unlocked removes the mark.
-        page = UI_PATH.read_text(encoding="utf-8").replace("<body>", '<body class="tour-only">', 1)
+        page = UI_PATH.read_text(encoding="utf-8").replace(
+            "<body>", '<body class="tour-only">', 1
+        )
         return HTMLResponse(page)
     return FileResponse(UI_PATH, media_type="text/html")
 
 
 @server.get("/favicon.ico", include_in_schema=False)
 async def favicon() -> FileResponse:
-    return FileResponse(UI_PATH.parent / "brand" / "favicon.svg", media_type="image/svg+xml")
+    return FileResponse(
+        UI_PATH.parent / "brand" / "favicon.svg", media_type="image/svg+xml"
+    )
 
 
 server.mount("/static", StaticFiles(directory=UI_PATH.parent), name="static")
+
 
 @server.on_event("startup")
 async def warm_up() -> None:
@@ -68,7 +75,9 @@ async def warm_up() -> None:
     Hosted, nothing is warmed: a tour must not spend a model call just by being opened.
     """
     if not gate.public:
-        asyncio.create_task(_live().warm_up())
+        task = asyncio.create_task(_live().warm_up())
+        _background.add(task)  # keep a reference, or the loop may drop a running task
+        task.add_done_callback(_background.discard)
 
 
 @server.get("/api/health")

@@ -3,6 +3,7 @@
 No model, Jev or network call happens here. Unlocked routes are exercised only through
 paths that stop before any model call (reset, and a run with an unknown profile).
 """
+
 from __future__ import annotations
 
 import json
@@ -23,9 +24,14 @@ OWNER = {OWNER_HEADER: "correct horse"}
 def build(monkeypatch):
     """Import a fresh server.py under the given environment, with the agent unloaded."""
 
-    def _build(public: bool = True, owner_key: str | None = "correct horse", hosts: str = ""):
+    def _build(
+        public: bool = True, owner_key: str | None = "correct horse", hosts: str = ""
+    ):
         monkeypatch.setenv("SWITCHBOARD_PUBLIC", "1" if public else "0")
-        for name, value in (("SWITCHBOARD_OWNER_KEY", owner_key), ("SWITCHBOARD_ALLOWED_HOSTS", hosts)):
+        for name, value in (
+            ("SWITCHBOARD_OWNER_KEY", owner_key),
+            ("SWITCHBOARD_ALLOWED_HOSTS", hosts),
+        ):
             if value:
                 monkeypatch.setenv(name, value)
             else:
@@ -71,7 +77,11 @@ def test_reads_work_for_a_visitor(build):
     assert health == {"mode": "public", "key": "missing", "owner_denied": False}
     profiles = client.get("/api/profiles")
     assert profiles.status_code == 200
-    assert [p["id"] for p in profiles.json()["profiles"]] == ["user_a", "user_b", "manager"]
+    assert [p["id"] for p in profiles.json()["profiles"]] == [
+        "user_a",
+        "user_b",
+        "manager",
+    ]
 
 
 def test_a_public_visitor_never_loads_the_agent(build):
@@ -80,7 +90,9 @@ def test_a_public_visitor_never_loads_the_agent(build):
     client.get("/api/health")
     client.get("/api/profiles")
     client.post("/api/run", json={"text": "hi"})  # refused
-    assert client.get("/api/stream/not-a-run").status_code == 404  # no import to answer this
+    assert (
+        client.get("/api/stream/not-a-run").status_code == 404
+    )  # no import to answer this
     assert "app.live" not in sys.modules
 
 
@@ -107,8 +119,12 @@ def test_an_unlisted_host_is_refused(build):
 
 def test_the_owner_can_reach_a_listed_route_and_the_agent_loads(build):
     _, client = build()
-    resp = client.post("/api/run", json={"text": "hello", "profile": "nobody"}, headers=OWNER)
-    assert resp.status_code == 400  # past the gate, stopped at the handler, no model call
+    resp = client.post(
+        "/api/run", json={"text": "hello", "profile": "nobody"}, headers=OWNER
+    )
+    assert (
+        resp.status_code == 400
+    )  # past the gate, stopped at the handler, no model call
     assert resp.json()["detail"] == "unknown profile"
     assert "app.live" in sys.modules
 
@@ -122,7 +138,12 @@ def test_the_owner_can_reset_the_demo_data(build):
 
 @pytest.mark.parametrize(
     ("method", "path"),
-    [("post", "/api/anything-new"), ("put", "/api/run"), ("delete", "/api/run"), ("post", "/")],
+    [
+        ("post", "/api/anything-new"),
+        ("put", "/api/run"),
+        ("delete", "/api/run"),
+        ("post", "/"),
+    ],
 )
 def test_the_owner_may_do_only_what_is_listed(build, method, path):
     _, client = build()
@@ -148,7 +169,10 @@ def test_a_wrong_passphrase_is_refused_and_reported_as_denied(build):
 
 def test_with_no_passphrase_configured_there_is_no_unlock(build):
     _, client = build(owner_key=None)
-    assert client.post("/api/demo/reset", headers={OWNER_HEADER: "anything"}).status_code == 403
+    assert (
+        client.post("/api/demo/reset", headers={OWNER_HEADER: "anything"}).status_code
+        == 403
+    )
     assert client.post("/api/demo/reset", headers={OWNER_HEADER: ""}).status_code == 403
 
 
@@ -191,9 +215,17 @@ def test_a_bad_public_flag_stops_startup():
 
 def test_from_env_reads_hosts_and_key():
     gate = public_mode.from_env(
-        {"SWITCHBOARD_PUBLIC": "1", "SWITCHBOARD_OWNER_KEY": " k ", "SWITCHBOARD_ALLOWED_HOSTS": "a.dev, b.dev ,"}
+        {
+            "SWITCHBOARD_PUBLIC": "1",
+            "SWITCHBOARD_OWNER_KEY": " k ",
+            "SWITCHBOARD_ALLOWED_HOSTS": "a.dev, b.dev ,",
+        }
     )
-    assert gate.public and gate.owner_key == "k" and gate.allowed_hosts == ("a.dev", "b.dev")
+    assert (
+        gate.public
+        and gate.owner_key == "k"
+        and gate.allowed_hosts == ("a.dev", "b.dev")
+    )
     assert public_mode.from_env({}).public is False
 
 
@@ -201,7 +233,9 @@ def test_the_exported_profile_menu_matches_policy():
     """The tour serves a stored copy. If policy.toml changes, re-run scripts/export_profiles.py."""
     from app import identity
 
-    stored = json.loads((ROOT / "recordings" / "profiles.json").read_text(encoding="utf-8"))
+    stored = json.loads(
+        (ROOT / "recordings" / "profiles.json").read_text(encoding="utf-8")
+    )
     assert stored == {"profiles": identity.catalog(), "default": "user_a"}
 
 
@@ -254,4 +288,7 @@ def test_on_a_phone_the_tour_note_is_pinned_to_the_viewport():
 
 def test_a_replayed_approval_makes_no_real_request():
     source = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "replaying && typeof url === 'string' && url.startsWith('/api/approve/')" in source
+    assert (
+        "replaying && typeof url === 'string' && url.startsWith('/api/approve/')"
+        in source
+    )
