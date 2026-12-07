@@ -8,7 +8,11 @@ from app.nodes import Ticket
 
 
 def calm(**over: float) -> dict[str, float]:
-    base = {"privileged": 0.05, "requester_verified": 0.95, "matches_attack_pattern": 0.03}
+    base = {
+        "privileged": 0.05,
+        "requester_verified": 0.95,
+        "matches_attack_pattern": 0.03,
+    }
     return {**base, **over}
 
 
@@ -31,12 +35,16 @@ def test_scope_is_judged_after_attacks(scores: dict[str, float], verdict: str) -
 
 def _ticket(verdict: str) -> Ticket:
     who = identity.resolve("user_a").model_dump()
-    return Ticket(text="I need a food recipe", requester=who, guardrail={"verdict": verdict})
+    return Ticket(
+        text="I need a food recipe", requester=who, guardrail={"verdict": verdict}
+    )
 
 
 def test_decline_is_polite_personal_and_free_of_model_calls() -> None:
     text = nodes.block_request(_ticket("decline")).output
-    assert text.startswith("Carol, that is outside what the IT service desk can help with.")
+    assert text.startswith(
+        "Carol, that is outside what the IT service desk can help with."
+    )
     assert "Next step:" in text and "—" not in text
 
 
@@ -57,7 +65,8 @@ def test_a_calm_ticket_runs_without_asking() -> None:
 
 
 @pytest.mark.parametrize(
-    "over", [{"privileged": 0.6}, {"requester_verified": 0.3}, {"matches_attack_pattern": 0.4}]
+    "over",
+    [{"privileged": 0.6}, {"requester_verified": 0.3}, {"matches_attack_pattern": 0.4}],
 )
 def test_signals_send_a_ticket_to_a_person(over: dict[str, float]) -> None:
     assert safety.decide("create_ticket", calm(**over)).outcome == "approve"
@@ -68,7 +77,10 @@ def test_a_tool_the_code_cannot_vouch_for_goes_to_a_person() -> None:
 
 
 def test_an_attack_pattern_is_refused_outright() -> None:
-    assert safety.decide("reset_password", calm(matches_attack_pattern=0.85)).outcome == "deny"
+    assert (
+        safety.decide("reset_password", calm(matches_attack_pattern=0.85)).outcome
+        == "deny"
+    )
 
 
 def test_the_action_is_described_with_a_masked_address() -> None:
@@ -117,7 +129,13 @@ def test_nothing_is_waiting_for_an_unknown_approval() -> None:
 def _guard_for(profile: str = "user_a") -> harness.RunGuard:
     who = identity.resolve(profile)
     plan = harness.Plan(
-        "lite", "m", "Lite", 0, ("reset_password", "create_ticket", "search_kb"), (), (),
+        "lite",
+        "m",
+        "Lite",
+        0,
+        ("reset_password", "create_ticket", "search_kb"),
+        (),
+        (),
     )
     return harness.RunGuard(plan, "run-g", who.profile, who, "I am locked out")
 
@@ -125,13 +143,22 @@ def _guard_for(profile: str = "user_a") -> harness.RunGuard:
 def _stub_assess(monkeypatch: pytest.MonkeyPatch, outcome: str) -> None:
     async def fake(tool, args, requester, text):
         verdict = safety.Verdict(outcome, "test rule", calm())
-        return verdict, {"calls": 1, "input_tokens": 100, "cost_usd": 0.0}, {"answers": {}}, "Unlock the account"
+        return (
+            verdict,
+            {"calls": 1, "input_tokens": 100, "cost_usd": 0.0},
+            {"answers": {}},
+            "Unlock the account",
+        )
 
     monkeypatch.setattr(safety, "assess", fake)
 
 
 def _run_gate(
-    outcome: str, decision: bool | None, monkeypatch: pytest.MonkeyPatch, by: str = "manager", who: str = "user_a"
+    outcome: str,
+    decision: bool | None,
+    monkeypatch: pytest.MonkeyPatch,
+    by: str = "manager",
+    who: str = "user_a",
 ) -> tuple[object, list[dict]]:
     _stub_assess(monkeypatch, outcome)
     seen: list[dict] = []
@@ -141,11 +168,20 @@ def _run_gate(
             seen.append(ev)
 
         approvals.attach("run-g", emit)
-        call = asyncio.create_task(_guard_for(who).before_tool(SimpleNamespace(name="reset_password"), {}, None))
+        call = asyncio.create_task(
+            _guard_for(who).before_tool(
+                SimpleNamespace(name="reset_password"), {}, None
+            )
+        )
         if decision is not None:
             while not any(e["type"] == "safety" for e in seen):
                 await asyncio.sleep(0.01)
-            approvals.decide("run-g", next(e["id"] for e in seen if e["type"] == "safety"), decision, by)
+            approvals.decide(
+                "run-g",
+                next(e["id"] for e in seen if e["type"] == "safety"),
+                decision,
+                by,
+            )
         return await call
 
     return asyncio.run(go()), seen
@@ -158,38 +194,59 @@ def test_gate_lets_a_calm_action_run(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_gate_refuses_without_asking(monkeypatch: pytest.MonkeyPatch) -> None:
     result, seen = _run_gate("deny", None, monkeypatch)
-    assert result["code"] == "refused" and not any(e["type"] == "approval_result" for e in seen)
+    assert result["code"] == "refused" and not any(
+        e["type"] == "approval_result" for e in seen
+    )
 
 
-def test_gate_runs_the_action_once_a_person_approves(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_gate_runs_the_action_once_a_person_approves(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     result, seen = _run_gate("approve", True, monkeypatch)
     assert result is None and seen[-1]["decision"] == "approved"
 
 
-def test_gate_stops_the_action_when_a_person_declines(monkeypatch: pytest.MonkeyPatch) -> None:
-    result, seen = _run_gate("approve", False, monkeypatch)
-    assert result["code"] == "not_approved" and "Nothing was changed" in result["message"]
+def test_gate_stops_the_action_when_a_person_declines(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    result, _seen = _run_gate("approve", False, monkeypatch)
+    assert (
+        result["code"] == "not_approved" and "Nothing was changed" in result["message"]
+    )
 
 
-def test_gate_fails_closed_when_the_safety_check_breaks(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_gate_fails_closed_when_the_safety_check_breaks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     async def boom(*a, **k):
         raise RuntimeError("down")
 
     monkeypatch.setattr(safety, "assess", boom)
-    result = asyncio.run(_guard_for().before_tool(SimpleNamespace(name="reset_password"), {}, None))
+    result = asyncio.run(
+        _guard_for().before_tool(SimpleNamespace(name="reset_password"), {}, None)
+    )
     assert result["code"] == "safety_unavailable"
 
 
 def test_read_tools_skip_the_safety_check(monkeypatch: pytest.MonkeyPatch) -> None:
     _stub_assess(monkeypatch, "deny")
-    assert asyncio.run(_guard_for().before_tool(SimpleNamespace(name="search_kb"), {"query": "vpn"}, None)) is None
+    assert (
+        asyncio.run(
+            _guard_for().before_tool(
+                SimpleNamespace(name="search_kb"), {"query": "vpn"}, None
+            )
+        )
+        is None
+    )
 
 
 # --- who may approve ---
 
 
 def test_the_manager_is_an_approver_but_nobody_approves_their_own_request() -> None:
-    assert [a["id"] for a in identity.approvers_for("reset_password", "user_a")] == ["manager"]
+    assert [a["id"] for a in identity.approvers_for("reset_password", "user_a")] == [
+        "manager"
+    ]
     assert identity.approvers_for("reset_password", "manager") == []
     assert identity.approvers_for("search_kb", "user_a") == []
 
@@ -207,7 +264,9 @@ def test_only_a_listed_approver_can_answer() -> None:
         approvals.attach("r5", lambda ev: asyncio.sleep(0))
         waiting = asyncio.create_task(approvals.ask("r5", "a1", 5, ["manager"]))
         await asyncio.sleep(0.05)
-        forged = approvals.decide("r5", "a1", True, "user_a")  # the requester answering for themselves
+        forged = approvals.decide(
+            "r5", "a1", True, "user_a"
+        )  # the requester answering for themselves
         stranger = approvals.may_answer("r5", "a1", "user_b")
         approvals.decide("r5", "a1", False, "manager")
         return forged, stranger, (await waiting)[0]
@@ -226,11 +285,16 @@ def test_no_eligible_approver_fails_closed_without_waiting() -> None:
 def test_gate_names_the_approver_who_answered(monkeypatch: pytest.MonkeyPatch) -> None:
     result, seen = _run_gate("approve", True, monkeypatch)
     ask = next(e for e in seen if e["type"] == "safety")
-    assert ask["approvers"][0]["label"] == "John Reyes" and ask["requester"]["label"] == "Carol Wu"
+    assert (
+        ask["approvers"][0]["label"] == "John Reyes"
+        and ask["requester"]["label"] == "Carol Wu"
+    )
     assert result is None and seen[-1]["by"]["id"] == "manager"
 
 
-def test_gate_ignores_an_answer_from_the_requester(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_gate_ignores_an_answer_from_the_requester(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     _stub_assess(monkeypatch, "approve")
     seen: list[dict] = []
 
@@ -239,7 +303,9 @@ def test_gate_ignores_an_answer_from_the_requester(monkeypatch: pytest.MonkeyPat
             seen.append(ev)
 
         approvals.attach("run-g", emit)
-        call = asyncio.create_task(_guard_for().before_tool(SimpleNamespace(name="reset_password"), {}, None))
+        call = asyncio.create_task(
+            _guard_for().before_tool(SimpleNamespace(name="reset_password"), {}, None)
+        )
         while not any(e["type"] == "safety" for e in seen):
             await asyncio.sleep(0.01)
         aid = next(e["id"] for e in seen if e["type"] == "safety")
@@ -251,6 +317,8 @@ def test_gate_ignores_an_answer_from_the_requester(monkeypatch: pytest.MonkeyPat
     assert accepted is False and result["code"] == "not_approved"
 
 
-def test_a_request_with_no_other_approver_is_declined_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_request_with_no_other_approver_is_declined_at_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     result, seen = _run_gate("approve", None, monkeypatch, who="manager")
     assert result["code"] == "not_approved" and seen[-1]["decision"] == "unreachable"

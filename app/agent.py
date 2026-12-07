@@ -18,7 +18,9 @@ from app.nodes import Ticket, block_request, hold_review, intake, specialist_rev
 async def input_guardrail(node_input: Ticket) -> Event:
     # Fail closed: a failed Jev call raises and nothing downstream runs
     answers, usage, raw = await jev.ask_jev(
-        "guardrail", questions.GUARDRAIL_QUESTIONS, questions.guardrail_state(node_input.text)
+        "guardrail",
+        questions.GUARDRAIL_QUESTIONS,
+        questions.guardrail_state(node_input.text),
     )
     scores = {name: answers[name].noul for name in questions.GUARDRAIL_QUESTIONS}
     verdict = nodes.guardrail_verdict(scores)
@@ -30,20 +32,27 @@ async def input_guardrail(node_input: Ticket) -> Event:
                 "scores": scores,
                 "usage": usage,
                 "raw": raw,
-                "thresholds": {"proceed_below": nodes.GUARD_PROCEED_BELOW, "block_at": nodes.GUARD_BLOCK_AT,
-                               "off_topic_at": nodes.GUARD_OFF_TOPIC_AT},
+                "thresholds": {
+                    "proceed_below": nodes.GUARD_PROCEED_BELOW,
+                    "block_at": nodes.GUARD_BLOCK_AT,
+                    "off_topic_at": nodes.GUARD_OFF_TOPIC_AT,
+                },
             }
         }
     )
     who = (node_input.requester or {}).get("profile", "")
     audit.record("guardrail", node_input.run_id, who, verdict=verdict, scores=scores)
-    return Event(output=screened, route=verdict, state={"guardrail": screened.guardrail})
+    return Event(
+        output=screened, route=verdict, state={"guardrail": screened.guardrail}
+    )
 
 
 async def understand_request(node_input: Ticket) -> Event:
     # Fail closed: a failed Jev call raises and nothing downstream runs
     answers, usage, raw = await jev.ask_jev(
-        "understand", questions.UNDERSTAND_QUESTIONS, questions.understand_state(node_input.text)
+        "understand",
+        questions.UNDERSTAND_QUESTIONS,
+        questions.understand_state(node_input.text),
     )
     understanding = nodes.understanding_from(answers)
     understanding["usage"] = usage
@@ -51,15 +60,27 @@ async def understand_request(node_input: Ticket) -> Event:
     requester = Requester.model_validate(node_input.requester)
     if understanding["path"] == "reply":
         lite = harness.tier_config("lite")
-        understanding["plan"] = {"tier": "lite", "label": lite["label"], "model": lite["model"]}
+        understanding["plan"] = {
+            "tier": "lite",
+            "label": lite["label"],
+            "model": lite["model"],
+        }
     audit.record(
-        "understanding", node_input.run_id, requester.profile,
-        path=understanding["path"], category=understanding["category"]["value"],
-        intent=understanding["intent"]["value"], impact=understanding["impact"],
+        "understanding",
+        node_input.run_id,
+        requester.profile,
+        path=understanding["path"],
+        category=understanding["category"]["value"],
+        intent=understanding["intent"]["value"],
+        impact=understanding["impact"],
         effort=understanding["effort"]["value"],
     )
     understood = node_input.model_copy(update={"understanding": understanding})
-    return Event(output=understood, route=understanding["path"], state={"understanding": understanding})
+    return Event(
+        output=understood,
+        route=understanding["path"],
+        state={"understanding": understanding},
+    )
 
 
 async def plan_work(node_input: Ticket) -> Event:
@@ -69,23 +90,37 @@ async def plan_work(node_input: Ticket) -> Event:
     cands, hidden = harness.candidates(requester, understanding)
     # Fail closed: a failed Jev call raises and nothing downstream runs
     answers, usage, raw = await jev.ask_jev(
-        "select", questions.select_questions(cands), questions.select_state(node_input.text, understanding, cands, store.kb_titles())
+        "select",
+        questions.select_questions(cands),
+        questions.select_state(
+            node_input.text, understanding, cands, store.kb_titles()
+        ),
     )
     plan = harness.plan_from_selection(cands, hidden, answers).summary()
     plan["usage"] = usage
     plan["raw"] = raw
     audit.record(
-        "plan", node_input.run_id, requester.profile, picked_by="jev", tier=plan["tier"], tools=plan["tools"],
-        not_chosen=[h["tool"] for h in plan["hidden"]], fits=plan["fits"],
+        "plan",
+        node_input.run_id,
+        requester.profile,
+        picked_by="jev",
+        tier=plan["tier"],
+        tools=plan["tools"],
+        not_chosen=[h["tool"] for h in plan["hidden"]],
+        fits=plan["fits"],
     )
-    return Event(output=node_input.model_copy(update={"plan": plan}), state={"plan": plan})
+    return Event(
+        output=node_input.model_copy(update={"plan": plan}), state={"plan": plan}
+    )
 
 
 @node(rerun_on_resume=True)
 async def reply_to_user(ctx: Context, node_input: Ticket) -> Event:
     kind = (node_input.understanding or {}).get("reply_kind") or "greeting"
     requester = Requester.model_validate(node_input.requester)
-    result = await ctx.run_node(harness.reply_agent(kind, requester), node_input=node_input.text)
+    result = await ctx.run_node(
+        harness.reply_agent(kind, requester), node_input=node_input.text
+    )
     return nodes._say(str(result).strip())
 
 
@@ -94,7 +129,9 @@ async def handle_request(ctx: Context, node_input: Ticket) -> Event:
     understanding = node_input.understanding or {}
     requester = Requester.model_validate(node_input.requester)
     plan = harness.Plan.from_summary(node_input.plan or {})
-    agent = harness.handle_agent(plan, requester, understanding, node_input.run_id, node_input.text)
+    agent = harness.handle_agent(
+        plan, requester, understanding, node_input.run_id, node_input.text
+    )
     try:
         # Time spent waiting for a person's approval is added back, so only the agent's own work is limited
         async with asyncio.timeout(policy()["limits"]["timeout_seconds"]) as clock:
@@ -112,8 +149,23 @@ root_agent = Workflow(
     edges=[
         ("START", intake),
         (intake, input_guardrail),
-        (input_guardrail, {"proceed": understand_request, "hold": hold_review, "block": block_request, "decline": block_request}),
-        (understand_request, {"reply": reply_to_user, "handle": plan_work, "specialist": specialist_review}),
+        (
+            input_guardrail,
+            {
+                "proceed": understand_request,
+                "hold": hold_review,
+                "block": block_request,
+                "decline": block_request,
+            },
+        ),
+        (
+            understand_request,
+            {
+                "reply": reply_to_user,
+                "handle": plan_work,
+                "specialist": specialist_review,
+            },
+        ),
         (plan_work, handle_request),
     ],
 )

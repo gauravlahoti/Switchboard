@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 import threading
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +28,7 @@ def mask(value: Any, limit: int = 120) -> Any:
 def record(event: str, run_id: str, actor: str, **fields: Any) -> None:
     """Append one masked line to the audit trail. Ids and decisions only, no message text."""
     line = {
-        "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+        "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
         "event": event,
         "run_id": run_id,
         "actor": actor,

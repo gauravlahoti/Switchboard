@@ -21,7 +21,19 @@ OUT = HERE / "out"
 
 W, H, S = 1200, 760, 2  # logical size, supersample factor
 FRAME_MS = 70
-T_END = 18.6
+# question-type walk-through, spliced in after the input beat; the rest of the animation waits during it
+TYPES_AT = 5.3
+TYPES_INTRO = 1.6
+TYPE_STEP = 2.0  # GIF seconds per type; the video stretches each one to its narration
+TYPES_LEN = TYPES_INTRO + 4 * TYPE_STEP
+# limits section: after the model finishes scoring, before the answers come out
+LIMITS_AT = 8.9
+LIMIT_STEP = 3.2  # GIF seconds per model; the video stretches each one to its narration
+LIMITS_LEN = 2 * LIMIT_STEP
+LIMITS_FROM = LIMITS_AT + TYPES_LEN  # where the limits section starts in real time
+# (animation time the animation holds at, real seconds it holds for), in order
+HOLDS = ((TYPES_AT, TYPES_LEN), (LIMITS_AT, LIMITS_LEN))
+T_END = 18.6 + TYPES_LEN + LIMITS_LEN
 HOLD_MS = 2800
 
 Color = tuple[int, int, int]
@@ -320,16 +332,35 @@ ANSWERS = [
     ("box", "damage: box", "0.92"),
 ]
 
+TYPE_CAPTIONS = [
+    "noul: the probability that a statement is true.",
+    "choice: one option picked from a list.",
+    "score: a position on levels you describe.",
+    "box: where something is in an image. Jev only.",
+]
 CAPTIONS = [
     (0.6, "Context and typed questions go in."),
     (2.6, "Jev reads text, JSON and images. Gemini Decision reads those plus PDF, audio and video."),
-    (5.4, "Any mix of questions, one request. Each is scored in parallel, in isolation."),
-    (8.9, "Typed answers return, each with a probability and a confidence score."),
-    (12.4, "Your code branches, routes and sorts on them directly."),
-    (15.4, "No text generated. Nothing to parse."),
-    (18.0, "The takeaway: fast, low-cost judgment calls for Jev. Deep reasoning for your LLM."),
+    (TYPES_AT, "Every question has one of four types."),
+    *((TYPES_AT + TYPES_INTRO + i * TYPE_STEP, text) for i, text in enumerate(TYPE_CAPTIONS)),
+    (5.4 + TYPES_LEN, "Many questions, one request. Each scored independently."),
+    (LIMITS_FROM, "As of this recording: Jev has no question cap and takes 64K tokens per request (256K opt-in)."),
+    (LIMITS_FROM + LIMIT_STEP, "Gemini Decision: up to 1,000 questions and 256K tokens. Limits may grow with new versions."),
+    (8.9 + TYPES_LEN + LIMITS_LEN, "Typed answers return, each with a probability and a confidence score."),
+    (12.4 + TYPES_LEN + LIMITS_LEN, "Your code branches, routes and sorts on them directly."),
+    (15.4 + TYPES_LEN + LIMITS_LEN, "No text generated. Nothing to parse."),
+    (18.0 + TYPES_LEN + LIMITS_LEN, "The takeaway: Use System One Decision models like Jev for fast, cheap decisions. Reserve System Two models/LLMs like Claude for deep reasoning."),
 ]
-CAPTION_PT = 19  # one size for every caption; the longest one has to fit on a single line
+
+# per-request limits as of this recording (Nov 2026): (logo, model, questions, tokens)
+LIMITS = (440, 544, 320, 132)
+LIMIT_ROWS = [
+    ("jev-mark.png", "Jev 1.14", "no cap", "64K"),
+    ("gemini-mark.png", "Gemini Decision 1", "1,000", "256K"),
+]
+LIMITS_NOTE = "As of Nov 2026. Limits may grow with new versions."
+CAPTION_PT = 19  # one size for every caption that fits on one line
+CAPTION_MAX_W = 1100  # a longer caption steps down until it fits this width
 
 # which model is "selected" while the capability beat plays (seconds)
 JEV_PH = (2.7, 4.0)
@@ -339,6 +370,35 @@ ALL_PH = (2.7, 5.2)
 
 def phase(t: float, span: tuple[float, float]) -> float:
     return min(prog(t, span[0], 0.15), 1 - prog(t, span[1] - 0.15, 0.15))
+
+
+def type_steps(t: float) -> tuple[float, list[float]]:
+    """Walk-through highlights: (the intro, which lights every row; each type in turn, in QUESTIONS order).
+
+    Each step fades out while the next fades in, so one row hands over to the next.
+    """
+    intro = phase(t, (TYPES_AT, TYPES_AT + TYPES_INTRO + 0.15))
+    steps = []
+    for i in range(len(QUESTIONS)):
+        s = TYPES_AT + TYPES_INTRO + i * TYPE_STEP
+        steps.append(phase(t, (s, s + TYPE_STEP + 0.15)))
+    return intro, steps
+
+
+def limit_steps(t: float) -> list[float]:
+    """Limits-section highlights, one per model in LIMIT_ROWS order (Jev, then Gemini Decision)."""
+    return [phase(t, (LIMITS_FROM + i * LIMIT_STEP, LIMITS_FROM + (i + 1) * LIMIT_STEP + 0.15)) for i in range(2)]
+
+
+def hold_time(t: float) -> float:
+    """Real time to animation time: the animation holds still through each spliced section in HOLDS."""
+    for at, n in HOLDS:
+        if t < at:
+            return t
+        if t < at + n:
+            return at
+        t -= n
+    return t
 
 
 @lru_cache(maxsize=None)
@@ -380,6 +440,10 @@ def draw_mark(c: Canvas, x: float, y: float, size: float, a: float = 1) -> None:
 
 
 def render(t: float) -> Image.Image:
+    tc = t  # real time: captions, the question-type walk-through and the limits section run on it
+    t = hold_time(tc)  # everything else holds still during those sections
+    intro, steps = type_steps(tc)
+    lsteps = limit_steps(tc)
     c = Canvas()
 
     a = appear(t, 0.0, 0.6)
@@ -388,7 +452,7 @@ def render(t: float) -> Image.Image:
     c.rr(600 - lw / 2 - 16, 24, lw + 32, 26, 13, mix(BG, DARK, a))
     lx = 600 - lw / 2
     for ch in label:
-        c.text(lx, 37.5, ch, lf, mix(DARK, MINT, a))
+        c.text(lx, 37.5, ch, lf, mix(BG, MINT, a))
         lx += tw(lf, ch) + gap
     c.text(600, 84, "System One AI Model", sans(40, "Bold"), mix(BG, INK, a), "mm")
     c.text(600, 120, "Fast, typed decisions your code can use directly.", sans(17), mix(BG, MUTED, a), "mm")
@@ -420,6 +484,8 @@ def render(t: float) -> Image.Image:
             ka = appear(t, start + n * 0.15, 0.5)
             if ka >= 0.03:
                 r = all_on if len(models) == 2 else gem_on
+                if label == "Image":
+                    r = max(r, steps[-1])  # box works on the image
                 fill = mix(mix(cf, ROWFILL, ka), TEAL_SOFT, r * 0.9)
                 c.rr(cx, row_y, cw, 34, 10, fill, mix(mix(cf, ROWLINE, ka), TEAL, r), 1 + r * 1.2)
                 if ka > 0.5:
@@ -443,7 +509,7 @@ def render(t: float) -> Image.Image:
         if ra < 0.03:
             continue
         ry = y + 58 + i * 54 + (1 - ra) * 8
-        r = all_on if len(models) == 2 else jev_on
+        r = max(intro, steps[i])
         fill = mix(mix(PANEL[0], ROWFILL, ra), TEAL_SOFT, r * 0.9)
         c.rr(x + 16, ry, w - 32, 44, 10, fill, mix(mix(PANEL[0], ROWLINE, ra), TEAL, r), 1 + r * 1.2)
         pw = pill(c, x + 28, ry + 10, kind, PILL_Q, fill, ra)
@@ -467,7 +533,7 @@ def render(t: float) -> Image.Image:
     # ---- model
     mx, my, mw, mh = MODEL
     ma = appear(t, 2.5, 0.7)
-    pulse = 0.5 + 0.5 * math.sin((t - 6.9) * 5.5) if 6.9 <= t <= 8.9 else 0.0
+    pulse = 0.5 + 0.5 * math.sin((t - 6.9) * 5.5) if 6.9 <= t < 8.9 else 0.0  # stops before the limits hold
     edge = mix((0, 120, 100), MINT, pulse if pulse else (0.35 if t > 8.9 else 0.0))
     my += (1 - ma) * 14  # slides up into place; fully opaque so it never passes through grey
     if ma >= 0.03:
@@ -479,7 +545,9 @@ def render(t: float) -> Image.Image:
             if la < 0.03:
                 continue
             by = my + 52 + i * 46
-            act = jev_on if i == 0 else gem_on
+            # during the walk-through, a model lights up for each type it answers: Jev for all four, Gemini for three
+            answers = [s for s, (_, _, models) in zip(steps, QUESTIONS) if ("jev" if i == 0 else "gem") in models]
+            act = max(jev_on if i == 0 else gem_on, lsteps[i], *answers)
             fill = mix(mix(DARK, DARK_ROW, la), DARK_ACTIVE, act)
             c.rr(mx + 14, by, mw - 28, 38, 10, fill, mix(mix(DARK, DARK_LINE, la), MINT, act), 1 + act * 1.2)
             c.paste_rgba(logo(mark, 22, False), mx + 26, by + 8, la)
@@ -600,12 +668,35 @@ def render(t: float) -> Image.Image:
             c.text(px, ry + 12, piece, f, mix(WHITE, col, a))
             px += tw(f, piece)
 
+    # ---- limits per request, under the model card; stays once shown
+    a = appear(tc, LIMITS_FROM, 0.6)
+    panel(c, LIMITS, a, PANEL, "LIMITS PER REQUEST")
+    if a >= 0.03:
+        lx, ly, lw, lh = LIMITS
+        ly += (1 - a) * 12
+        qx, kx = lx + 226, lx + lw - 24
+        c.text(qx, ly + 27, "questions", sans(11.5), mix(WHITE, MUTED, a), "mm")
+        c.text(kx, ly + 27, "tokens", sans(11.5), mix(WHITE, MUTED, a), "rm")
+        for i, (mark, name, q, k) in enumerate(LIMIT_ROWS):
+            ry = ly + 44 + i * 31
+            r = lsteps[i]
+            fill = mix(mix(WHITE, ROWFILL, a), TEAL_SOFT, r * 0.9)
+            c.rr(lx + 16, ry, lw - 32, 27, 8, fill, mix(mix(WHITE, ROWLINE, a), TEAL, r), 1 + r * 1.2)
+            c.paste_rgba(logo(mark, 14), lx + 27, ry + 6.5, a)
+            c.text(lx + 49, ry + 14, name, sans(13, "SemiBold"), mix(fill, INK, a))
+            c.text(qx, ry + 14, q, mono(12.5), mix(fill, INK, a), "mm")
+            c.text(kx, ry + 14, k, mono(12.5), mix(fill, INK, a), "rm")
+        c.text(lx + 20, ly + lh - 15, LIMITS_NOTE, fit(LIMITS_NOTE, lw - 40, 11.5), mix(WHITE, MUTED, a))
+
     # ---- caption
     for i, (s, text) in enumerate(CAPTIONS):
         end = CAPTIONS[i + 1][0] if i + 1 < len(CAPTIONS) else 1e9
-        al = min(appear(t, s, 0.4), 1 - prog(t, end - 0.3, 0.3))
+        al = min(appear(tc, s, 0.4), 1 - prog(tc, end - 0.3, 0.3))
         if al > 0:
-            c.text(600, 711, text, font("Roboto-Regular.ttf", CAPTION_PT), mix(BG, INK, al), "mm")
+            pt = CAPTION_PT
+            while tw(font("Roboto-Regular.ttf", pt), text) > CAPTION_MAX_W:
+                pt -= 0.5  # only a caption too wide for the frame shrinks
+            c.text(600, 711, text, font("Roboto-Regular.ttf", pt), mix(BG, INK, al), "mm")
 
     # ---- footer
     fa = appear(t, 0.6, 0.6)

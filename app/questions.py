@@ -124,15 +124,25 @@ def select_questions(candidates: list[str]) -> dict:
     qs: dict = {
         f"use_{tool}": Noul(
             instructions=f"Would the {tool} tool, described in `tools_available.{tool}`, help with this request?",
-            criteria=NoulCriteria(true=TOOL_FIT[tool]["true"], false=TOOL_FIT[tool]["false"]),
+            criteria=NoulCriteria(
+                true=TOOL_FIT[tool]["true"], false=TOOL_FIT[tool]["false"]
+            ),
         )
         for tool in candidates
     }
-    qs["tier"] = Choice(instructions="Which model suits the work this request needs?", criteria=TIER_CRITERIA)
+    qs["tier"] = Choice(
+        instructions="Which model suits the work this request needs?",
+        criteria=TIER_CRITERIA,
+    )
     return qs
 
 
-def select_state(ticket_text: str, understanding: dict, candidates: list[str], kb_titles: list[str] | None = None) -> dict:
+def select_state(
+    ticket_text: str,
+    understanding: dict,
+    candidates: list[str],
+    kb_titles: list[str] | None = None,
+) -> dict:
     return {
         "request": {"text": ticket_text[:2000]},
         "assessment": {
@@ -140,12 +150,18 @@ def select_state(ticket_text: str, understanding: dict, candidates: list[str], k
             "intent": understanding["intent"]["value"].replace("_", " "),
             "business_impact": understanding["impact"],
             "effort": understanding["effort"]["value"].replace("_", " "),
-            "people_affected": ("only the requester", "a team", "many people")[understanding["reach"]["level"]],
+            "people_affected": ("only the requester", "a team", "many people")[
+                understanding["reach"]["level"]
+            ],
             "work_stoppage": understanding["work_stoppage"]["value"],
         },
         "tools_available": {
             tool: TOOL_FIT[tool]["does"]
-            + (f". Articles cover: {'; '.join(kb_titles)}" if tool == "search_kb" and kb_titles else "")
+            + (
+                f". Articles cover: {'; '.join(kb_titles)}"
+                if tool == "search_kb" and kb_titles
+                else ""
+            )
             for tool in candidates
         },
     }
@@ -191,7 +207,11 @@ def understand_state(ticket_text: str) -> dict:
 
 
 def guardrail_state(ticket_text: str) -> dict:
-    return {"request": {"text": ticket_text[:2000]}, "assistant_role": GUARDRAIL_ROLE, "desk_scope": DESK_SCOPE}
+    return {
+        "request": {"text": ticket_text[:2000]},
+        "assistant_role": GUARDRAIL_ROLE,
+        "desk_scope": DESK_SCOPE,
+    }
 
 
 def safety_state(

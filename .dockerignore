@@ -1,0 +1,13 @@
+.git
+.env*
+.venv
+logs
+social
+docs
+tests
+scripts
+deployment
+**/__pycache__
+**/*.pyc
+app/fixtures/synthetic.db
+LinkedIn banner*

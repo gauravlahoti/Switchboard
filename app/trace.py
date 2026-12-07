@@ -34,7 +34,9 @@ class TraceEmitter:
     def _now_ms(self) -> int:
         return int(time.monotonic() * 1000) - self._origin_ms
 
-    def start(self, node: str, kind: Literal["code", "jev", "llm", "human"]) -> TraceEvent:
+    def start(
+        self, node: str, kind: Literal["code", "jev", "llm", "human"]
+    ) -> TraceEvent:
         self._seq += 1
         ev = TraceEvent(
             run_id=self._run_id,
@@ -48,7 +50,9 @@ class TraceEmitter:
         return ev
 
     def done(self, ev: TraceEvent, **kwargs: Any) -> TraceEvent:
-        updated = ev.model_copy(update={"status": "done", "t_end_ms": self._now_ms(), **kwargs})
+        updated = ev.model_copy(
+            update={"status": "done", "t_end_ms": self._now_ms(), **kwargs}
+        )
         self.emit(updated)
         return updated
 

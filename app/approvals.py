@@ -2,12 +2,14 @@
 
 Fail closed: no reachable approver, no answer in time, or a closed page all count as "declined".
 """
+
 from __future__ import annotations
 
 import asyncio
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable
+from typing import Any
 
 Emit = Callable[[dict[str, Any]], Awaitable[None]]
 
@@ -16,7 +18,9 @@ Emit = Callable[[dict[str, Any]], Awaitable[None]]
 class _Run:
     emit: Emit
     pending: dict[str, asyncio.Future[bool]] = field(default_factory=dict)
-    allowed: dict[str, set[str]] = field(default_factory=dict)  # who may answer each pending approval
+    allowed: dict[str, set[str]] = field(
+        default_factory=dict
+    )  # who may answer each pending approval
     decided_by: dict[str, str] = field(default_factory=dict)
     clock: Any = None  # the asyncio.timeout() that bounds the agent, so waiting on a person is not counted
 
@@ -63,14 +67,20 @@ def may_answer(run_id: str, approval_id: str, by: str) -> bool:
 def decide(run_id: str, approval_id: str, approve: bool, by: str) -> bool:
     """Record an answer. Refused unless the approval is waiting and `by` is allowed to answer it."""
     run = _runs.get(run_id)
-    if run is None or not may_answer(run_id, approval_id, by) or not waiting(run_id, approval_id):
+    if (
+        run is None
+        or not may_answer(run_id, approval_id, by)
+        or not waiting(run_id, approval_id)
+    ):
         return False
     run.decided_by[approval_id] = by
     run.pending[approval_id].set_result(approve)
     return True
 
 
-async def ask(run_id: str, approval_id: str, timeout: float, approvers: list[str]) -> tuple[str, int, str | None]:
+async def ask(
+    run_id: str, approval_id: str, timeout: float, approvers: list[str]
+) -> tuple[str, int, str | None]:
     """Wait for one of `approvers`. Returns "approved", "declined", "timeout" or "unreachable", the wait in
     ms and who answered. No approver at all means nobody can answer, so it fails closed without waiting."""
     run = _runs.get(run_id)
@@ -83,7 +93,7 @@ async def ask(run_id: str, approval_id: str, timeout: float, approvers: list[str
     try:
         answer = await asyncio.wait_for(waiter, timeout)
         outcome = "approved" if answer else "declined"
-    except asyncio.TimeoutError:
+    except TimeoutError:
         outcome = "timeout"
     finally:
         run.pending.pop(approval_id, None)

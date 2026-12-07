@@ -3,16 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reflex Agentic Workflow</title>
+<title>Switchboard | Gaurav Lahoti</title>
 <link rel="icon" href="/static/brand/favicon.svg?v=2" type="image/svg+xml" sizes="any">
 <link rel="shortcut icon" href="/static/brand/favicon.svg?v=2" type="image/svg+xml">
-<meta name="application-name" content="Reflex Agentic Workflow">
-<meta name="theme-color" content="#000000">
+<meta name="application-name" content="Switchboard">
+<meta name="description" content="Switchboard is an IT service desk agent with fast decisions and deep reasoning: a Decision model (System 1) and an LLM (System 2). Watch a recorded run, step by step.">
+<meta name="author" content="Gaurav Lahoti">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="gauravlahoti.dev">
+<meta property="og:title" content="Switchboard | Gaurav Lahoti">
+<meta property="og:description" content="An IT service desk agent with fast decisions (a Decision model) and deep reasoning (an LLM). Watch a recorded run, step by step.">
+<meta property="og:url" content="https://switchboard.gauravlahoti.dev/">
+<meta name="theme-color" content="#f5f6f5">
+<link rel="preload" href="/static/tour/tour.json" as="fetch" crossorigin>
+<link rel="preload" href="/static/tour/audio/manifest.json" as="fetch" crossorigin>
+<!-- The recordings tour.json replays, so the welcome card need not wait for tour.js to ask.
+     tests/unit/test_tour_preload.py keeps this list equal to the runs tour.json names. -->
+<link rel="preload" href="/api/recording/locked-out" as="fetch" crossorigin>
+<link rel="preload" href="/api/recording/colleague-carol" as="fetch" crossorigin>
+<link rel="preload" href="/api/recording/colleague-dan" as="fetch" crossorigin>
+<link rel="preload" href="/api/recording/recipe" as="fetch" crossorigin>
+<link rel="preload" href="/api/recording/social-engineering" as="fetch" crossorigin>
+<link rel="stylesheet" href="/static/tour/tour.css?v=75">
 <script>
 (function () {
-  var t = null;
+  // Light is the default, for visitors and for every recording. A saved choice, or ?theme=dark, still wins.
+  var t = null, q = null;
   try { t = localStorage.getItem('theme'); } catch (e) {}
-  document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+  try { q = new URLSearchParams(location.search).get('theme'); } catch (e) {}
+  document.documentElement.dataset.theme = (q === 'dark' || q === 'light') ? q : (t === 'dark' ? 'dark' : 'light');
 })();
 </script>
 <style>
@@ -72,7 +91,10 @@ header { display: flex; align-items: center; gap: calc(14px * var(--u)); padding
 .brand { display: flex; align-items: center; gap: calc(12px * var(--u)); color: inherit; text-decoration: none; }
 .brand .mark { width: calc(32px * var(--u)); height: calc(32px * var(--u)); flex: none; color: var(--text); overflow: visible; }
 .brand b { display: block; font: 700 max(10px, calc(17px * var(--u)))/1.2 var(--sans); letter-spacing: -.02em; }
-.brand small { color: var(--jev); font: max(10px, calc(12px * var(--u))) var(--mono); letter-spacing: .02em; }
+.brand small { color: var(--muted); font: max(10px, calc(12px * var(--u))) var(--mono); letter-spacing: .02em; white-space: nowrap; transition: color .15s; }
+.brand small .dev { color: var(--jev); }
+.brand:is(:hover, :focus-visible) small { color: var(--text); }
+.brand:focus-visible { outline: 2px solid var(--jev); outline-offset: 3px; border-radius: 6px; }
 .tagline { flex: 0 1 calc(430px * var(--u)); min-width: 0; padding-left: calc(16px * var(--u)); border-left: 1px solid var(--line); font-size: max(10px, calc(12px * var(--u))); line-height: 1.4; color: var(--muted); }
 .tagline b { color: var(--text); font-weight: 600; }
 .metrics { margin-left: auto; display: flex; flex: 0 1 auto; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: calc(12px * var(--u)); overflow: hidden; }
@@ -335,6 +357,31 @@ main { display: grid; grid-template-columns: var(--gw, min(52%, calc(820px * var
 .chip { flex: none; white-space: nowrap; font: inherit; font-size: max(10px, calc(12.5px * var(--u))); padding: calc(3px * var(--u)) calc(11px * var(--u)); border-radius: calc(99px * var(--u)); border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; transition: all .15s; }
 .chip:hover { color: var(--jev); border-color: var(--jev); background: var(--jev-s); }
 .chip:disabled { opacity: .5; cursor: default; }
+/* Hosted tour: nothing can be typed. The server puts the tour-only class on the body, so a visitor
+   never sees the composer; the owner unlock (#owner) removes the class. */
+.tour-note { display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: calc(10px * var(--u)); padding: calc(6px * var(--u)) calc(8px * var(--u)) calc(6px * var(--u)) calc(14px * var(--u)); background: var(--surface); border: 1px solid var(--line); border-radius: calc(12px * var(--u)); }
+.tour-note p { flex: 1 1 calc(300px * var(--u)); margin: 0; color: var(--muted); font-size: max(11px, calc(12px * var(--u))); line-height: 1.4; }
+.tour-note p b { color: var(--text); font-weight: 600; }
+.tour-play { flex: none; cursor: pointer; border: 0; font: inherit; font-weight: 600; font-size: max(11px, calc(12px * var(--u))); text-decoration: none; padding: calc(6px * var(--u)) calc(14px * var(--u)); border-radius: calc(9px * var(--u)); background: var(--brand); color: var(--on-brand); transition: opacity .15s; }
+.tour-play:hover { opacity: .9; }
+.tour-play:focus-visible { outline: 2px solid var(--jev); outline-offset: 2px; }
+.owner-form { flex: 1 1 100%; display: flex; align-items: center; gap: calc(8px * var(--u)); }
+.owner-form[hidden] { display: none; }
+.owner-form input { flex: 1; font: inherit; font-size: max(11px, calc(13px * var(--u))); color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); border-radius: calc(10px * var(--u)); padding: calc(7px * var(--u)) calc(12px * var(--u)); outline: none; }
+.owner-form input:focus { border-color: var(--jev); }
+.owner-form button { font: inherit; font-size: max(11px, calc(13px * var(--u))); padding: calc(7px * var(--u)) calc(14px * var(--u)); border-radius: calc(10px * var(--u)); border: 1px solid var(--line-strong); background: transparent; color: var(--text); cursor: pointer; }
+.owner-form button:hover { border-color: var(--jev); color: var(--jev); }
+#owner-msg { font-size: max(10px, calc(12px * var(--u))); color: var(--muted); }
+.tour-only .tour-note { display: flex; }
+.tour-only #chips, .tour-only #form { display: none; }
+.tour-only .id-btn { pointer-events: none; }
+.tour-only .id-btn > svg { display: none; }
+/* On a phone the console is wider than the screen (the graph sets its own width), so the note
+   is pinned to the viewport. A visitor can always reach Play the tour. */
+@media (max-width: 900px) {
+  .tour-only .composer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  .tour-only .composer > * { width: 100%; }
+}
 .row { display: flex; align-items: center; gap: calc(8px * var(--u)); padding: calc(6px * var(--u)) calc(6px * var(--u)) calc(6px * var(--u)) calc(16px * var(--u)); background: var(--surface); border: 1px solid var(--line); border-radius: calc(16px * var(--u)); box-shadow: 0 calc(8px * var(--u)) calc(24px * var(--u)) calc(-16px * var(--u)) rgba(29,29,27,.35); transition: border-color .15s, box-shadow .15s; }
 .row:focus-within { border-color: var(--jev); box-shadow: 0 0 0 calc(3px * var(--u)) var(--jev-s), 0 calc(8px * var(--u)) calc(24px * var(--u)) calc(-16px * var(--u)) rgba(29,29,27,.35); }
 .row input { flex: 1; font: inherit; border: 0; background: transparent; color: var(--text); padding: calc(8px * var(--u)) 0; outline: none; }
@@ -366,7 +413,8 @@ main { display: grid; grid-template-columns: var(--gw, min(52%, calc(820px * var
   .metric { grid-template-areas: "l" "v"; }
 }
 @media (max-width: 900px) {
-  body { height: 100vh; grid-template-rows: auto minmax(0, 1fr); }
+  body { height: 100vh; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+  header, main { min-width: 0; }
   @supports (height: 100dvh) { body { height: 100dvh; } }
   header { flex-wrap: wrap; row-gap: calc(6px * var(--u)); }
   .metrics { order: 4; width: 100%; margin-left: 0; overflow-x: auto; }
@@ -385,7 +433,6 @@ main { display: grid; grid-template-columns: var(--gw, min(52%, calc(820px * var
   .id-btn { padding: 0 calc(8px * var(--u)) 0 calc(6px * var(--u)); }
   .metric small { display: none; }
   .metric { padding: calc(4px * var(--u)) calc(10px * var(--u)); }
-  .brand small { display: none; }
   .user div { max-width: 94%; }
   .fact { font-size: max(10px, calc(12px * var(--u))); }
   .row { padding-left: calc(12px * var(--u)); }
@@ -469,7 +516,6 @@ header { padding: 5px 14px; }
 body { position: fixed; inset: 0; overscroll-behavior: none; }
 header { flex-wrap: wrap; row-gap: 4px; }
 @media (max-width: 1340px) { .id-t small { display: none; } }
-@media (max-width: 1260px) { .brand small { display: none; } }
 @media (max-width: 1180px) { .metric small { display: none; } .metric { grid-template-areas: "l v"; grid-template-columns: auto auto; } }
 @media (max-width: 1000px) { .product { display: none; } }
 /* fixed-size metric slots: filling in values never changes the lane's size */
@@ -480,7 +526,6 @@ header { flex-wrap: wrap; row-gap: 4px; }
 .metric small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* the header sheds detail by width so a fixed-size lane always fits */
 @media (max-width: 1880px) { .tagline { display: none; } }
-@media (max-width: 1560px) { .brand small { display: none; } }
 @media (max-width: 1440px) { .id-t small { display: none; } }
 @media (max-width: 1380px) {
   .metric { grid-template-areas: "l v"; grid-template-columns: auto 50px; }
@@ -546,9 +591,9 @@ header { flex-wrap: wrap; row-gap: 4px; }
 <header>
   <a class="brand" href="https://gauravlahoti.dev" target="_blank" rel="noopener" aria-label="gauravlahoti.dev">
     <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 12 V48 H48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="12" r="5.5" fill="var(--bg)" stroke="currentColor" stroke-width="4"/><circle cx="48" cy="48" r="5.5" fill="var(--bg)" stroke="currentColor" stroke-width="4"/><circle cx="18" cy="48" r="12" fill="var(--jev)" opacity=".22"/><circle cx="18" cy="48" r="7" fill="var(--jev)"/></svg>
-    <small>gauravlahoti.dev</small>
+    <small>gauravlahoti<span class="dev">.dev</span></small>
   </a>
-  <span class="product">Reflex Agentic Workflow</span>
+  <span class="product">Switchboard</span>
   <p class="tagline"><b>Self-service IT triage.</b> Jev reads the request, Gemini resolves it.</p>
   <div class="metrics" role="list" aria-label="Run metrics">
     <div class="metric" role="listitem" title="Jev: instant judgments with probabilities (System 1)"><span class="m-l"><img class="mk jev" src="/static/brand/jev-logo.png" alt="" width="14" height="14">Jev &middot; System 1</span><output id="s-s1">-</output><small id="s-s1n">0 calls</small></div>
@@ -572,7 +617,7 @@ header { flex-wrap: wrap; row-gap: 4px; }
     <div class="graph-wrap">
       <div class="graph-title"><b>Agentic workflow</b><span>Google ADK graph</span></div>
       <div class="graph-scroll">
-      <svg id="wf" viewBox="-9 0 810 728" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Triage workflow graph. Nodes can be dragged.">
+      <svg id="wf" viewBox="-9 0 866 728" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Triage workflow graph. Nodes can be dragged.">
         <defs>
           <marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1L7 4L1 7z" fill="#c4c4bc"/></marker>
           <marker id="ah-on" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1L7 4L1 7z" fill="#0b7f70"/></marker>
@@ -610,8 +655,34 @@ header { flex-wrap: wrap; row-gap: 4px; }
     </div>
   </section>
 </main>
+<footer class="dock" id="dock">
+      <div class="tour-note" id="tour-note">
+        <p><b>This is a read-only tour.</b> Nothing can be typed here. Play it to watch real requests, one decision at a time.</p>
+        <button type="button" class="tour-play" id="tour-start">Play the tour</button>
+        <form class="owner-form" id="owner-form" hidden>
+          <input id="owner-input" type="password" autocomplete="off" placeholder="Owner passphrase" aria-label="Owner passphrase">
+          <button type="submit">Unlock</button>
+          <span id="owner-msg" role="status"></span>
+        </form>
+      </div>
+</footer>
 
 <script>
+/* Hosted tour: an owner who has unlocked (#owner) sends the passphrase with every /api call.
+   It lives in sessionStorage, so it is gone when the tab closes. */
+const ownerKey = () => { try { return sessionStorage.getItem('sbOwner') || ''; } catch { return ''; } };
+const _fetch = window.fetch.bind(window);
+window.fetch = (url, opts = {}) => {
+  // A replayed run makes no real calls: its "Approve" click is part of the recording, not a request.
+  if (typeof replaying !== 'undefined' && replaying && typeof url === 'string' && url.startsWith('/api/approve/')) {
+    return Promise.resolve(new Response('{"status":"replay"}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+  }
+  const key = ownerKey();
+  if (key && typeof url === 'string' && url.startsWith('/api/')) opts = { ...opts, headers: { ...(opts.headers || {}), 'x-switchboard-owner': key } };
+  return _fetch(url, opts);
+};
+const isTourOnly = () => document.body.classList.contains('tour-only');
+
 const SCENARIOS = {
   'Locked out':    "I forgot my password and I'm locked out before an important client call",
   'VPN drops':     "My VPN keeps dropping and I can't connect to the company network",
@@ -668,7 +739,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- graph ---------- */
 const NS = 'http://www.w3.org/2000/svg';
-const W = 230, H = 68, PITCH = 128, TOP = 24, COL = { l: 15, c: 285, r: 555 }, GAP = PITCH - H, EXTRA = 52;
+const W = 230, H = 68, PITCH = 128, TOP = 24, COL = { l: 15, c: 285, r: 611 }, GAP = PITCH - H, EXTRA = 52;
 const MODE = {
   rule:  { tag: 'FIXED RULE',            tip: 'Fixed rule: the same input always gives the same answer' },
   fast:  { tag: 'SYSTEM 1',  tip: 'Fast read (System 1): an instant judgment with probabilities, powered by Jev' },
@@ -690,7 +761,7 @@ const NODES = [
 const MODE_OF = Object.fromEntries(NODES.map(n => [n.id, n.mode]));
 const DEF = Object.fromEntries(NODES.map(n => [n.id, n.xy ? { x: n.xy[0], y: n.xy[1] } : { x: COL[n.c], y: TOP + n.r * PITCH + (n.r >= 2 ? EXTRA : 0) + (n.r >= 3 ? EXTRA : 0) }]));
 const SIZE = Object.fromEntries(NODES.map(n => [n.id, { w: n.w || W, h: n.h || H }]));
-let saved = {}; try { saved = JSON.parse(store.get('pos8') || '{}'); } catch {}
+let saved = {}; try { saved = JSON.parse(store.get('pos9') || '{}'); } catch {}
 const GEO = Object.fromEntries(NODES.map(n => {
   const s = saved[n.id];
   return [n.id, s && Number.isFinite(s.x) && Number.isFinite(s.y) ? { x: s.x, y: s.y } : { ...DEF[n.id] }];
@@ -712,8 +783,8 @@ const EDGES = [
   { id:'e-und-reply',  pts: () => [pBot('n-understand'), [cx('n-understand'), eb('n-understand')], [cx('n-reply'), eb('n-understand')], pTop('n-reply')] },
   { id:'e-und-spec',   pts: () => [pBot('n-understand'), [cx('n-understand'), eb('n-understand')], [cx('n-hold') + 28, eb('n-understand')], topAt('n-hold', 28)] },
   // a side trip the agent takes before a write tool, out on the top line and back on the bottom one
-  { id:'e-handle-gate', s2: true, pts: () => [[pRight('n-handle')[0], GEO['n-handle'].y + 22], [pLeft('n-gate')[0], GEO['n-gate'].y + 22]] },
-  { id:'e-gate-handle', s2: true, pts: () => [[pLeft('n-gate')[0], GEO['n-gate'].y + 46], [pRight('n-handle')[0], GEO['n-handle'].y + 46]] },
+  { id:'e-handle-gate', s2: true, pts: () => [[pRight('n-handle')[0], GEO['n-handle'].y + 20], [pLeft('n-gate')[0], GEO['n-gate'].y + 20]] },
+  { id:'e-gate-handle', s2: true, pts: () => [[pLeft('n-gate')[0], GEO['n-gate'].y + 48], [pRight('n-handle')[0], GEO['n-handle'].y + 48]] },
 ];
 const PILLS = [['l-hold','hold','n-guard','n-hold'], ['l-pass','proceed','n-guard','n-understand'], ['l-blk','decline','n-guard','n-block'], ['l-spec','specialist','n-understand','n-hold'], ['l-handle','agent','n-understand','n-plan'], ['l-reply','quick reply','n-understand','n-reply']];
 
@@ -765,7 +836,7 @@ function buildGraph() {
 }
 buildGraph();
 const uiScale = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u')) || 1;
-const fitMin = () => innerWidth <= 900 ? .35 : innerWidth <= 1280 ? .5 : .55;
+const fitMin = () => innerWidth <= 700 && matchMedia('(orientation: portrait)').matches ? .62 : innerWidth <= 900 ? .35 : innerWidth <= 1280 ? .5 : .55;
 const Z_MIN = .3, Z_MAX = 2.5;
 const scroller = document.querySelector('.graph-scroll');
 let manualScale = null, curScale = 1;
@@ -889,12 +960,12 @@ function gateClose(label, ms) {
     d.el.parentNode.setAttribute('transform', `translate(${GEO[d.id].x} ${GEO[d.id].y})`);
     layoutEdges(); layoutPills();
   });
-  const end = () => { if (!d) return; d.el.classList.remove('drag'); d = null; store.set('pos8', JSON.stringify(GEO)); };
+  const end = () => { if (!d) return; d.el.classList.remove('drag'); d = null; store.set('pos9', JSON.stringify(GEO)); };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
   document.querySelector('.graph-scroll').addEventListener('dblclick', e => {
     if (e.target.closest('.node')) return;
     NODES.forEach(n => { GEO[n.id] = { ...DEF[n.id] }; });
-    store.del('pos8'); store.del('gw2'); $('main').style.removeProperty('--gw'); fitGraph();
+    store.del('pos9'); store.del('gw2'); $('main').style.removeProperty('--gw'); fitGraph();
     layoutNodes(); layoutEdges(); layoutPills();
   });
 })();
@@ -903,7 +974,8 @@ function gateClose(label, ms) {
 (() => {
   const split = $('split'), main = $('main');
   const set = px => { px = Math.max(300, Math.min(innerWidth - 380, px)); main.style.setProperty('--gw', px + 'px'); return px; };
-  const saved = +store.get('gw2'); if (saved) set(saved);
+  // A tour visitor always starts from the default split; a saved drag is for the owner's own console.
+  const saved = document.body.classList.contains('tour-only') ? 0 : +store.get('gw2'); if (saved) set(saved);
   split.addEventListener('pointerdown', e => {
     split.setPointerCapture(e.pointerId); document.body.classList.add('dragging');
     const move = ev => set(ev.clientX - main.getBoundingClientRect().left);
@@ -952,7 +1024,7 @@ const svgIcon = k => `<svg viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg>`;
 
 const KVAR = { det: 'var(--det)', jev: 'var(--jev)', llm: 'var(--llm)', sec: 'var(--sec)', hitl: 'var(--hitl)' };
 const MODE_LABEL = { rule: 'Fixed rule', fast: 'System 1', deep: 'System 2', human: 'Human review' };
-const stepOf = id => NODES.find(n => n.id === id) || { name: 'Reflex', k: 'jev', ic: 'chat' };
+const stepOf = id => NODES.find(n => n.id === id) || { name: 'Switchboard', k: 'jev', ic: 'chat' };
 function openStep(n) {
   const el = document.createElement('div'); el.className = 'agent'; el.style.setProperty('--k', KVAR[n.k] || KVAR.jev);
   el.innerHTML = `<div class="avatar step" aria-hidden="true">${n.logo ? `<img class="${n.inset ? 'pad' : ''}" src="${n.logo}" alt="">` : svgIcon(n.ic)}</div><div><div class="who"><span>${esc(n.name)}</span><small>${[MODE_LABEL[n.mode] && (MODE_LABEL[n.mode] + (n.mode === 'deep' && turn.plan ? ' \u00b7 ' + turn.plan.model : '')), clock()].filter(Boolean).join(' \u00b7 ')}</small><span class="tmchip" hidden></span><span class="ttchip" hidden></span></div><div class="msgs"></div></div>`;
@@ -1282,7 +1354,103 @@ function approvalDone(ev) {
 
 /* ---------- run ---------- */
 function finish() { restoreMe(); running = false; $('send').disabled = false; $('wf').classList.remove('running'); if (es) es.close(); es = null; }
+/* One event from a run, live or recorded. The console is a pure function of these. */
+let replaying = false;
+function onEvent(ev) {
+  if (ev.type === 'node_start') {
+    turn.m.starts[ev.node] = ev.t || 0;
+    activate(ev.node);
+    if (ev.node !== 'n-intake') openStep(stepOf(ev.node));
+    if (ev.node === 'n-handle') showPlan(false);
+    if (ev.node === 'n-reply') showPlan(false);
+  } else if (ev.type === 'node_done') {
+    turn.m.ends[ev.node] = ev.t || 0; doneMs[ev.node] = ev.ms; setNode(ev.node, 'done'); setTiming(ev.node, ev.ms); stepTime(ev.node, ev.ms);
+    renderBuckets();
+  } else if (ev.type === 'usage') {
+    trackUsage(ev);
+    const u = usage[ev.bucket]; if (u) { u.calls += ev.calls || 0; u.cost += ev.cost_usd || 0; u.tokens += (ev.input_tokens || 0) + (ev.output_tokens || 0); if (ev.cost_usd == null) u.unpriced = true; if (ev.model) u.models.add(ev.model); renderBuckets(); }
+  } else if (ev.type === 'guard') {
+    const g = ev.data, top = Math.max(g.scores.prompt_injection, g.scores.jailbreak);
+    surface(guardSurface(g, doneMs['n-guard']));
+    if (turn.typing) turn.typing.remove();
+    $(GUARD_LABEL[g.verdict])?.setAttribute('class', 'elabel on');
+    setReadout('n-guard', g.verdict === 'decline' ? 'not an IT matter' : pct(top) + '% top risk');
+  } else if (ev.type === 'understand') {
+    const u = ev.data;
+    surface(understandSurface(u));
+    if (turn.typing) turn.typing.remove();
+    $(UND_LABEL[u.path])?.setAttribute('class', 'elabel on');
+    setReadout('n-understand', `${CAT[u.category.value]} \u00b7 ${IMPACT[u.impact].word}`);
+    turn.plan = u.plan || null;
+    if (u.path === 'reply' && u.plan) setReadout('n-reply', u.plan.model);
+    if (u.path === 'specialist') setReadout('n-hold', 'security matter');
+  } else if (ev.type === 'plan') {
+    const p = ev.data; turn.plan = p;
+    surface(planSurface(p));
+    if (turn.typing) turn.typing.remove();
+    setReadout('n-plan', p.model);
+    setReadout('n-handle', p.model);
+  } else if (ev.type === 'token') {
+    streamText(ev.text);
+  } else if (ev.type === 'ttft') {
+    turn.m.ttft[ev.node] = { ms: ev.ms, at: ev.t || 0 };
+    const chip = turn.tt[ev.node]; if (chip) { chip.textContent = 'first token ' + fmt(ev.ms); chip.hidden = false; }
+  } else if (ev.type === 'answer_reset') {
+    unstream();
+  } else if (ev.type === 'safety') {
+    const card = surface(safetySurface(ev)); turn.apv[ev.id] = card;
+    const g0 = (turn.m.gate && turn.m.gate.from) || ev.t || 0, took = Math.max(1, (ev.t || 0) - g0);
+    if (ev.outcome === 'approve') {
+      turn.m.pend = { id: ev.id, from: ev.t || 0 };
+      const aps = ev.approvers || []; gateHold(aps.length ? aps.map(a => firstName(a.label)).join(' or ') : 'no approver');
+    } else gateClose(ev.outcome === 'auto' ? 'low risk, runs' : 'refused', took);
+  } else if (ev.type === 'approval_result') {
+    const p = turn.m.pend; turn.m.waits.push({ from: p ? p.from : (ev.t || 0) - ev.waited_ms, to: ev.t || 0, ms: ev.waited_ms });
+    approvalDone(ev); restoreMe();
+    const by = ev.by ? firstName(ev.by.label) : '';
+    gateClose({ approved: 'approved by ' + by, declined: 'declined by ' + by, timeout: 'no answer, declined', unreachable: 'no approver' }[ev.decision] || ev.decision,
+      Math.max(1, (ev.t || 0) - ((turn.m.gate && turn.m.gate.from) || 0)));
+  } else if (ev.type === 'style') {
+    addAct('skill', `Applied skill <code>${esc(ev.name)}</code> <span class="sum">format and tone, always on</span>`);
+  } else if (ev.type === 'identity') {
+    setReadout('n-intake', `${ev.label} \u00b7 ${ev.tools.length} tools`);
+  } else if (ev.type === 'skill') {
+    addAct('skill', `Loaded skill <code>${esc(ev.name)}</code>${ev.resource ? ' \u00b7 ' + esc(ev.resource) : ''}`);
+  } else if (ev.type === 'tool_call') {
+    turn.pending.push(addAct('run', `<code>${esc(ev.name)}</code>(${esc(argText(ev.args))})`));
+    if (WRITE_TOOLS.includes(ev.name)) { turn.m.gate = { from: ev.t || 0 }; gateOpen(); }
+    turn.m.pairs.push({ name: ev.name, from: ev.t || 0, to: null });
+  } else if (ev.type === 'tool_result') {
+    const pair = turn.m.pairs.find(x => x.name === ev.name && x.to == null); if (pair) pair.to = ev.t || 0;
+    const row = turn.pending.shift() || addAct('', '');
+    row.className = 'act-row ' + (ev.status === 'ok' ? '' : 'err');
+    row.children[1].innerHTML = `<code>${esc(ev.name)}</code> <span class="sum">${esc(ev.summary)}</span>`;
+    row.children[2].textContent = ev.ms != null ? fmt(ev.ms) : '';
+  } else if (ev.type === 'triage') {
+    const c = ev.data.raw_jev?.category;
+    if (c) setReadout('n-jev-triage', `${CATEGORY[c.choice] || c.choice} ${pct(c.probabilities[c.choice])}%`);
+    showTriage(ev.data);
+    if (ev.data.tool_choice) stat('s-tool', ev.data.tool_choice, 'mono');
+  } else if (ev.type === 'route') {
+    route = ev.route;
+    stat('s-route', ROUTES[ev.route]?.title || ev.route, ROUTES[ev.route]?.cls);
+    $(ROUTE_LABEL[ev.route])?.setAttribute('class', 'elabel on');
+    setReadout('n-policy', ev.route);
+    showDecisions(ev.route);
+  } else if (ev.type === 'complete') {
+    if (prev) setNode(prev, 'done');
+    stat('s-total', (((replaying && ev.t != null) ? ev.t : Date.now() - t0) / 1000).toFixed(1) + ' s');
+    renderBuckets(true);
+    showReply(ev.reply, false, turn.streamed);
+    runSummary(ev.t || (Date.now() - t0));
+    finish();
+  } else if (ev.type === 'error') {
+    showReply(ev.message, true); finish();
+  }
+}
+
 async function runLive(text) {
+  if (isTourOnly()) return; // a hosted tour starts no runs, even if the composer were reached
   if (running) return;
   const my = ++runToken;
   running = true; $('send').disabled = true;
@@ -1295,100 +1463,7 @@ async function runLive(text) {
     if (my !== runToken) return;
     turn.runId = run_id;
     es = new EventSource('/api/stream/' + run_id);
-    es.onmessage = e => {
-      if (my !== runToken) return;
-      const ev = JSON.parse(e.data);
-      if (ev.type === 'node_start') {
-        turn.m.starts[ev.node] = ev.t || 0;
-        activate(ev.node);
-        if (ev.node !== 'n-intake') openStep(stepOf(ev.node));
-        if (ev.node === 'n-handle') showPlan(false);
-        if (ev.node === 'n-reply') showPlan(false);
-      } else if (ev.type === 'node_done') {
-        turn.m.ends[ev.node] = ev.t || 0; doneMs[ev.node] = ev.ms; setNode(ev.node, 'done'); setTiming(ev.node, ev.ms); stepTime(ev.node, ev.ms);
-        renderBuckets();
-      } else if (ev.type === 'usage') {
-        trackUsage(ev);
-        const u = usage[ev.bucket]; if (u) { u.calls += ev.calls || 0; u.cost += ev.cost_usd || 0; u.tokens += (ev.input_tokens || 0) + (ev.output_tokens || 0); if (ev.cost_usd == null) u.unpriced = true; if (ev.model) u.models.add(ev.model); renderBuckets(); }
-      } else if (ev.type === 'guard') {
-        const g = ev.data, top = Math.max(g.scores.prompt_injection, g.scores.jailbreak);
-        surface(guardSurface(g, doneMs['n-guard']));
-        if (turn.typing) turn.typing.remove();
-        $(GUARD_LABEL[g.verdict])?.setAttribute('class', 'elabel on');
-        setReadout('n-guard', g.verdict === 'decline' ? 'not an IT matter' : pct(top) + '% top risk');
-      } else if (ev.type === 'understand') {
-        const u = ev.data;
-        surface(understandSurface(u));
-        if (turn.typing) turn.typing.remove();
-        $(UND_LABEL[u.path])?.setAttribute('class', 'elabel on');
-        setReadout('n-understand', `${CAT[u.category.value]} \u00b7 ${IMPACT[u.impact].word}`);
-        turn.plan = u.plan || null;
-        if (u.path === 'reply' && u.plan) setReadout('n-reply', u.plan.model);
-        if (u.path === 'specialist') setReadout('n-hold', 'security matter');
-      } else if (ev.type === 'plan') {
-        const p = ev.data; turn.plan = p;
-        surface(planSurface(p));
-        if (turn.typing) turn.typing.remove();
-        setReadout('n-plan', p.model);
-        setReadout('n-handle', p.model);
-      } else if (ev.type === 'token') {
-        streamText(ev.text);
-      } else if (ev.type === 'ttft') {
-        turn.m.ttft[ev.node] = { ms: ev.ms, at: ev.t || 0 };
-        const chip = turn.tt[ev.node]; if (chip) { chip.textContent = 'first token ' + fmt(ev.ms); chip.hidden = false; }
-      } else if (ev.type === 'answer_reset') {
-        unstream();
-      } else if (ev.type === 'safety') {
-        const card = surface(safetySurface(ev)); turn.apv[ev.id] = card;
-        const g0 = (turn.m.gate && turn.m.gate.from) || ev.t || 0, took = Math.max(1, (ev.t || 0) - g0);
-        if (ev.outcome === 'approve') {
-          turn.m.pend = { id: ev.id, from: ev.t || 0 };
-          const aps = ev.approvers || []; gateHold(aps.length ? aps.map(a => firstName(a.label)).join(' or ') : 'no approver');
-        } else gateClose(ev.outcome === 'auto' ? 'low risk, runs' : 'refused', took);
-      } else if (ev.type === 'approval_result') {
-        const p = turn.m.pend; turn.m.waits.push({ from: p ? p.from : (ev.t || 0) - ev.waited_ms, to: ev.t || 0, ms: ev.waited_ms });
-        approvalDone(ev); restoreMe();
-        const by = ev.by ? firstName(ev.by.label) : '';
-        gateClose({ approved: 'approved by ' + by, declined: 'declined by ' + by, timeout: 'no answer, declined', unreachable: 'no approver' }[ev.decision] || ev.decision,
-          Math.max(1, (ev.t || 0) - ((turn.m.gate && turn.m.gate.from) || 0)));
-      } else if (ev.type === 'style') {
-        addAct('skill', `Applied skill <code>${esc(ev.name)}</code> <span class="sum">format and tone, always on</span>`);
-      } else if (ev.type === 'identity') {
-        setReadout('n-intake', `${ev.label} \u00b7 ${ev.tools.length} tools`);
-      } else if (ev.type === 'skill') {
-        addAct('skill', `Loaded skill <code>${esc(ev.name)}</code>${ev.resource ? ' \u00b7 ' + esc(ev.resource) : ''}`);
-      } else if (ev.type === 'tool_call') {
-        turn.pending.push(addAct('run', `<code>${esc(ev.name)}</code>(${esc(argText(ev.args))})`));
-        if (WRITE_TOOLS.includes(ev.name)) { turn.m.gate = { from: ev.t || 0 }; gateOpen(); }
-        turn.m.pairs.push({ name: ev.name, from: ev.t || 0, to: null });
-      } else if (ev.type === 'tool_result') {
-        const pair = turn.m.pairs.find(x => x.name === ev.name && x.to == null); if (pair) pair.to = ev.t || 0;
-        const row = turn.pending.shift() || addAct('', '');
-        row.className = 'act-row ' + (ev.status === 'ok' ? '' : 'err');
-        row.children[1].innerHTML = `<code>${esc(ev.name)}</code> <span class="sum">${esc(ev.summary)}</span>`;
-        row.children[2].textContent = ev.ms != null ? fmt(ev.ms) : '';
-      } else if (ev.type === 'triage') {
-        const c = ev.data.raw_jev?.category;
-        if (c) setReadout('n-jev-triage', `${CATEGORY[c.choice] || c.choice} ${pct(c.probabilities[c.choice])}%`);
-        showTriage(ev.data);
-        if (ev.data.tool_choice) stat('s-tool', ev.data.tool_choice, 'mono');
-      } else if (ev.type === 'route') {
-        route = ev.route;
-        stat('s-route', ROUTES[ev.route]?.title || ev.route, ROUTES[ev.route]?.cls);
-        $(ROUTE_LABEL[ev.route])?.setAttribute('class', 'elabel on');
-        setReadout('n-policy', ev.route);
-        showDecisions(ev.route);
-      } else if (ev.type === 'complete') {
-        if (prev) setNode(prev, 'done');
-        stat('s-total', ((Date.now() - t0) / 1000).toFixed(1) + ' s');
-        renderBuckets(true);
-        showReply(ev.reply, false, turn.streamed);
-        runSummary(ev.t || (Date.now() - t0));
-        finish();
-      } else if (ev.type === 'error') {
-        showReply(ev.message, true); finish();
-      }
-    };
+    es.onmessage = e => { if (my !== runToken) return; onEvent(JSON.parse(e.data)); };
     es.onerror = () => { if (running) { showReply('Connection lost. Is the server running?', true); finish(); } };
   } catch (err) {
     showReply(err.message, true); finish();
@@ -1499,6 +1574,30 @@ $('form').addEventListener('submit', e => {
   if (!v || running) return;
   $('input').value = ''; runLive(v);
 });
+
+/* ---------- hosted tour mode ---------- */
+// The server already marks the page, so a visitor never sees the composer. This checks again
+// (the page can also be reached as /static/index.html) and handles the owner unlock.
+async function initMode() {
+  let h;
+  try { h = await (await fetch('/api/health')).json(); } catch { return null; }
+  document.body.classList.toggle('tour-only', h.mode === 'public');
+  if (h.owner_denied) { try { sessionStorage.removeItem('sbOwner'); } catch {} }
+  return h;
+}
+const showOwnerForm = () => { $('owner-form').hidden = location.hash !== '#owner' || !isTourOnly(); if (!$('owner-form').hidden) $('owner-input').focus(); };
+window.addEventListener('hashchange', showOwnerForm);
+$('owner-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = $('owner-input').value.trim(); if (!v) return;
+  try { sessionStorage.setItem('sbOwner', v); } catch {}
+  $('owner-input').value = '';
+  const h = await initMode();
+  if (h && h.mode === 'owner') { $('owner-msg').textContent = ''; history.replaceState(null, '', location.pathname); showOwnerForm(); }
+  else $('owner-msg').textContent = 'That passphrase did not work.';
+});
+initMode().then(showOwnerForm);
 </script>
+<script src="/static/tour/tour.js?v=72"></script>
 </body>
 </html>

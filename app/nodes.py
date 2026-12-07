@@ -41,7 +41,7 @@ SECURITY_MESSAGE = (
 )
 
 
-def _first_name(ticket: "Ticket") -> str:
+def _first_name(ticket: Ticket) -> str:
     who = ticket.requester or {}
     return (who.get("name") or who.get("label") or "Hello").split()[0]
 
@@ -91,21 +91,32 @@ def understanding_from(answers: dict[str, Any]) -> dict[str, Any]:
     effort = (
         "quick_fix"
         if diagnose < DIAGNOSE_BELOW
-        else "needs_investigation" if diagnose >= DIAGNOSE_AT else "standard"
+        else "needs_investigation"
+        if diagnose >= DIAGNOSE_AT
+        else "standard"
     )
     u: dict[str, Any] = {
-        "request": {"p": is_request, "value": "request" if is_request >= REQUEST_BELOW else "conversation"},
+        "request": {
+            "p": is_request,
+            "value": "request" if is_request >= REQUEST_BELOW else "conversation",
+        },
         "category": {
             "value": category.choice if fits >= CATEGORY_FITS_AT else "other",
             "p": category.probabilities[category.choice],
             "fits": fits,
         },
         "intent": {"value": intent.choice, "p": intent.probabilities[intent.choice]},
-        "work_stoppage": {"p": blocked, "value": "blocked" if is_blocked else "working"},
+        "work_stoppage": {
+            "p": blocked,
+            "value": "blocked" if is_blocked else "working",
+        },
         "reach": {"level": reach_level, "p": reach_probs[reach_level]},
         "impact": IMPACT_MATRIX[(reach_level, is_blocked)],
         "effort": {"p": diagnose, "value": effort},
-        "detail": {"p": missing, "value": "needs_question" if missing >= DETAIL_MISSING_AT else "complete"},
+        "detail": {
+            "p": missing,
+            "value": "needs_question" if missing >= DETAIL_MISSING_AT else "complete",
+        },
     }
     u["path"], u["reply_kind"], u["reason"] = understanding_path(u)
     return u
@@ -119,7 +130,11 @@ def understanding_path(u: dict[str, Any]) -> tuple[str, str, str]:
         return "specialist", "", "Security matters go to a specialist."
     if u["detail"]["value"] == "needs_question":
         return "reply", "clarify", "Too vague to act on, so we ask first."
-    return "handle", "", "A clear request with enough detail, so the resolution agent takes it."
+    return (
+        "handle",
+        "",
+        "A clear request with enough detail, so the resolution agent takes it.",
+    )
 
 
 def intake(node_input: types.Content) -> Event:
@@ -142,7 +157,9 @@ def intake(node_input: types.Content) -> Event:
 
 
 def _say(text: str) -> Event:
-    return Event(output=text, content=types.Content(role="model", parts=[types.Part(text=text)]))
+    return Event(
+        output=text, content=types.Content(role="model", parts=[types.Part(text=text)])
+    )
 
 
 def hold_review(node_input: Ticket) -> Event:
@@ -151,7 +168,11 @@ def hold_review(node_input: Ticket) -> Event:
 
 def block_request(node_input: Ticket) -> Event:
     declined = (node_input.guardrail or {}).get("verdict") == "decline"
-    return _say((DECLINE_MESSAGE if declined else BLOCK_MESSAGE).format(name=_first_name(node_input)))
+    return _say(
+        (DECLINE_MESSAGE if declined else BLOCK_MESSAGE).format(
+            name=_first_name(node_input)
+        )
+    )
 
 
 def specialist_review(node_input: Ticket) -> Event:

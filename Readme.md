@@ -98,6 +98,10 @@ Requires a `TYPESAFE_API_KEY` and GCP auth (`gcloud auth application-default log
 
 Gaurav Lahoti · [github.com/gauravlahoti](https://github.com/gauravlahoti)
 
+## More
+
+[Security](Security.md) · [Contributing](Contributing.md) · [Changelog](Changelog.md)
+
 ## License
 
-MIT
+MIT, see [License.md](License.md).

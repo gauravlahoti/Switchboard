@@ -1,0 +1,527 @@
+/* The Switchboard tour: the guide panel, the welcome card and the step spotlight.
+   Colours and sizes come from the page's own tokens (--surface, --line, --jev, --brand ...). */
+
+/* The bottom dock. One bar, the full width of the page, under the console: the same surface and
+   hairline as the header above it, so the page reads as header, console, dock. Its height is a
+   constant, so the panes above never move: before the tour it holds the read-only note, while the
+   tour plays it holds the guide, and the two crossfade in the same slot. */
+:root { --dock-h: 110px; }
+@media (max-width: 1320px) { :root { --dock-h: 124px; } }
+@media (max-width: 900px) { :root { --dock-h: 176px; } }
+.dock { display: none; }
+.tour-only .dock { display: block; position: relative; height: var(--dock-h); background: var(--elev); border-top: 1px solid var(--line); }
+body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
+.tour-only .composer { display: none; }
+.dock > .tour-note, .dock > .guide {
+  position: absolute; inset: 0; margin: 0 auto; width: min(1120px, calc(100% - 48px)); box-sizing: border-box;
+  display: flex; flex-direction: column; justify-content: center; border: 0; border-radius: 0; background: none; box-shadow: none; padding: 0;
+  transition: opacity .35s ease, visibility .35s;
+}
+.dock > .tour-note { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; align-content: center; }
+.dock > .guide { opacity: 0; visibility: hidden; }
+.tour-live .dock > .guide { opacity: 1; visibility: visible; }
+.tour-live .dock > .tour-note { opacity: 0; visibility: hidden; }
+
+.g-top { display: flex; align-items: baseline; gap: 10px; font: 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.g-title { color: var(--jev); }
+.g-note { margin-left: auto; text-transform: none; letter-spacing: 0; color: var(--hitl); }
+.g-say {
+  /* One size for every step, following the window width (not the page's --u, which changes at
+     several breakpoints and made the text jump). The box holds three lines, the longest caption,
+     so the panel keeps the same height from step to step. */
+  margin: 3px 0 7px; font-size: clamp(12.5px, 0.3vw + 8px, 14px); line-height: 1.45; color: var(--text);
+  height: 4.35em; text-wrap: pretty; overflow: hidden;
+  display: flex; align-items: center;   /* a short caption sits in the middle of the box */
+}
+@media (max-width: 1320px) { .g-say { height: 5.8em; } }   /* a narrow pane wraps the longest caption to four lines */
+
+/* Words follow the voice: spoken ones are full strength, the one being said carries a soft tint,
+   the ones to come sit back. No movement, so nothing in the line shifts. */
+.g-words .gw { color: var(--muted); border-radius: 4px; padding: 0 1px; margin: 0 -1px; transition: color .18s, background-color .18s; }
+.g-words .gw.spoken { color: var(--text); }
+.g-words .gw.now { color: var(--text); background: color-mix(in srgb, var(--jev) 16%, transparent); }
+@media (prefers-reduced-motion: reduce) { .g-words .gw { transition: none; } }
+
+.g-bar { display: flex; align-items: center; gap: calc(14px * var(--u)); }
+.g-ticks { flex: 1; display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.g-ticks li { flex: 1; height: 3px; border-radius: 3px; background: var(--line-strong); cursor: pointer; transition: background .2s, transform .15s; }
+.g-ticks li:hover { transform: scaleY(1.6); }
+.g-ticks li.done { background: color-mix(in srgb, var(--jev) 55%, var(--surface)); }
+.g-ticks li.now { background: var(--jev); }
+
+.g-btns { display: flex; align-items: center; gap: calc(6px * var(--u)); }
+.g-btns button {
+  width: 28px; height: 28px; display: grid; place-items: center; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); transition: color .15s, border-color .15s, background .15s;
+}
+.g-btns button:hover { color: var(--jev); border-color: color-mix(in srgb, var(--jev) 40%, var(--surface)); background: var(--jev-s); }
+.g-btns button:focus-visible { outline: 2px solid var(--jev); outline-offset: 2px; }
+.g-btns svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.g-btns .g-main { width: 32px; height: 32px; border: 0; background: var(--brand); color: var(--on-brand); }
+.g-btns .g-main:hover { background: var(--brand); color: var(--on-brand); opacity: .9; }
+#g-play .i-play { fill: currentColor; stroke: none; }
+#g-play .i-pause, #g-play .i-replay { display: none; }
+#g-play[data-state="pause"] .i-play, #g-play[data-state="replay"] .i-play { display: none; }
+#g-play[data-state="pause"] .i-pause { display: block; }
+#g-play[data-state="replay"] .i-replay { display: block; }
+#g-mute .i-off { display: none; }
+#g-mute[data-on="0"] .i-on { display: none; }
+#g-mute[data-on="0"] .i-off { display: block; }
+.guide.g-done { border-color: color-mix(in srgb, var(--jev) 45%, var(--line-strong)); }
+
+/* The highlight: one thin ring, a faint tint, no dimming and no glow. It is a plain element laid
+   over the page, so every browser draws it the same way. */
+.tour-ring {
+  position: fixed; z-index: 41; pointer-events: none; border-radius: 14px;
+  border: 2px solid var(--jev); background: color-mix(in srgb, var(--jev) 7%, transparent);
+}
+.tour-ring[hidden] { display: none; }
+
+/* The card the page opens on, and the one the viewer picks a tour from: the idea of the product
+   (a fast lane for Jev, a slow one for Gemini, a person for the risky write) drawn with the real
+   numbers from the recorded run. */
+.chat { background: radial-gradient(60% 45% at 50% 0%, color-mix(in srgb, var(--jev) 9%, transparent), transparent 70%), radial-gradient(55% 40% at 85% 100%, color-mix(in srgb, var(--llm) 8%, transparent), transparent 70%), var(--bg); }
+.welcome { margin: 0 auto; max-width: 42em; padding: clamp(6px, 2vh, 22px) calc(20px * var(--u)) 20px; text-align: center; animation: cardIn .25s ease both; }
+@keyframes cardIn { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+.welcome .w-mark svg { width: calc(30px * var(--u)); height: calc(30px * var(--u)); min-width: 26px; color: var(--text); overflow: visible; }
+.welcome h1 { margin: calc(4px * var(--u)) 0 calc(2px * var(--u)); font: 700 max(24px, calc(32px * var(--u)))/1.05 var(--sans); letter-spacing: -.03em; }
+.welcome .w-tag { margin: 0; font: 600 max(15px, calc(18px * var(--u)))/1.25 var(--sans); letter-spacing: -.01em; color: var(--text); }
+.w-tag .t-fast { color: var(--jev); } .w-tag .t-slow { color: var(--llm); }
+.welcome .w-sub { margin: 4px auto 0; max-width: 40em; font-size: max(12px, calc(13px * var(--u))); color: var(--muted); line-height: 1.5; }
+
+.w-lanes { display: block; width: min(100%, 500px); height: auto; margin: clamp(2px, 1vh, 10px) auto 0; overflow: visible; }
+.w-lanes .ln { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.w-lanes .ln-jev { stroke: color-mix(in srgb, var(--jev) 45%, var(--surface)); }
+.w-lanes .ln-llm { stroke: color-mix(in srgb, var(--llm) 45%, var(--surface)); stroke-dasharray: 2 7; }
+.w-lanes .lb { font: 600 9.5px var(--mono); letter-spacing: .1em; }
+.w-lanes .req { fill: var(--text); }
+.w-lanes .dot { offset-rotate: 0deg; opacity: 0; }
+.w-lanes .dot-jev { fill: var(--jev); offset-path: path("M96 75 C132 75 132 38 168 38 H372"); animation: dotJev 7s ease-in-out infinite; }
+.w-lanes .dot-llm { fill: var(--llm); offset-path: path("M96 75 C132 75 132 112 168 112 H372"); animation: dotLlm 7s ease-in-out infinite; }
+.w-lanes .chip rect { fill: var(--surface); stroke-width: 1.5; }
+.w-lanes .chip text { font: 600 11.5px var(--mono); text-anchor: middle; dominant-baseline: central; }
+.w-lanes .chip-jev rect { stroke: var(--jev); } .w-lanes .chip-jev text { fill: var(--jev); }
+.w-lanes .chip-llm rect { stroke: var(--llm); } .w-lanes .chip-llm text { fill: var(--llm); }
+.w-lanes .chip-jev { animation: chipJev 7s ease-in-out infinite; }
+.w-lanes .chip-llm { animation: chipLlm 7s ease-in-out infinite; }
+@keyframes dotJev { 0%, 2% { opacity: 0; offset-distance: 0%; } 4% { opacity: 1; } 15% { opacity: 1; offset-distance: 100%; } 17%, 100% { opacity: 0; offset-distance: 100%; } }
+@keyframes dotLlm { 0%, 3% { opacity: 0; offset-distance: 0%; } 6% { opacity: 1; } 70% { opacity: 1; offset-distance: 100%; } 72%, 100% { opacity: 0; offset-distance: 100%; } }
+@keyframes chipJev { 0%, 14% { opacity: .15; } 18%, 92% { opacity: 1; } 100% { opacity: .15; } }
+@keyframes chipLlm { 0%, 70% { opacity: .15; } 74%, 92% { opacity: 1; } 100% { opacity: .15; } }
+
+
+.w-cuts { display: grid; grid-template-columns: 1fr 1fr; gap: calc(12px * var(--u)); margin-top: clamp(14px, 2.6vh, 26px); text-align: left; }
+.w-tile { display: flex; flex-direction: column; gap: 4px; font: inherit; cursor: pointer; padding: 11px 14px 10px; border-radius: 16px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); transition: border-color .15s, transform .15s, box-shadow .15s; }
+.w-tile:hover { border-color: var(--jev); transform: translateY(-2px); box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--jev) 55%, transparent); }
+.w-tile:focus-visible { outline: 2px solid var(--jev); outline-offset: 3px; }
+.w-tile .wt-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.w-tile .wt-name { font-weight: 650; font-size: max(13px, calc(15px * var(--u))); }
+.w-tile .wt-len { font: max(10px, calc(11px * var(--u))) var(--mono); opacity: .7; white-space: nowrap; }
+.w-tile .wt-blurb { font-size: max(11px, calc(12px * var(--u))); line-height: 1.35; opacity: .82; }
+.w-tile .wt-ticks { display: flex; gap: 2px; margin-top: 2px; }
+.w-tile .wt-ticks i { flex: 1; height: 3px; border-radius: 3px; background: currentColor; opacity: .25; }
+.w-tile.primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.w-tile.primary:hover { box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--brand) 70%, transparent); }
+.w-tile.playing { cursor: default; transform: none; }
+.welcome .w-meta-old { margin: calc(8px * var(--u)) 0 0; font: max(10px, calc(11px * var(--u))) var(--mono); color: var(--subtle); }
+
+@media (max-width: 600px) { .w-cuts { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .welcome, .w-lanes .dot, .w-lanes .chip { animation: none !important; }
+  .w-lanes .chip { opacity: 1; }
+}
+
+@media (max-width: 900px) {
+  .dock > .tour-note { width: calc(100% - 28px); }
+  .g-say { font-size: 13px; height: 6em; }
+  .g-bar { flex-wrap: wrap; row-gap: 8px; }
+  .g-ticks { flex: 1 1 100%; order: 2; }
+  .g-btns { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .g-ticks li, .w-tile { transition: none; } }
+
+/* The guide as a slim player bar: a progress strip along the very top edge of the dock, the
+   caption on the left, the buttons on the right, all in one short row. */
+.dock > .guide {
+  width: auto; margin: 0; padding: 0 max(24px, calc((100% - 1120px) / 2));
+  display: grid; grid-template-columns: auto 1fr auto; column-gap: 18px; align-items: center; align-content: center;
+}
+.guide .g-bar { display: contents; }
+.guide .g-orb { grid-column: 1; grid-row: 1 / 3; width: 76px; height: 76px; margin: 0 0 0 -8px; color: var(--jev); }
+.guide .g-top { grid-column: 2; grid-row: 1; }
+.guide .g-say { grid-column: 2; grid-row: 2; margin: 2px 0 0; }
+.guide .g-btns { grid-column: 3; grid-row: 1 / 3; }
+.guide .g-ticks { position: absolute; top: 0; left: 0; right: 0; gap: 2px; }
+.guide .g-ticks li { height: 4px; border-radius: 0; margin-top: -1px; }
+.guide .g-ticks li:hover { transform: scaleY(1.8); transform-origin: top; }
+@media (max-width: 900px) {
+  .dock > .guide { padding: 0 14px; column-gap: 10px; }
+  .guide .g-orb { width: 44px; height: 44px; margin: 0; }
+  .guide .g-btns { grid-column: 2; grid-row: 3; margin: 6px 0 0 auto; }
+  .guide .g-ticks { flex: none; order: 0; }
+}
+
+/* The dark-mode switch sits in the bottom-left corner of the page, in the dock's left gutter,
+   centred on the bar, so it never crowds the graph or the progress strip. */
+.tour-only .theme { position: fixed; left: 20px; bottom: calc(var(--dock-h) / 2 - 11px); z-index: 70; }
+.tour-only .dock > .guide, .tour-only .dock > .tour-note { padding-left: max(24px, calc((100% - 1120px) / 2)); }
+@media (max-width: 1240px) { .dock > .guide { padding-left: 84px; } .dock > .tour-note { padding-left: 84px; width: auto; padding-right: 24px; } }
+
+/* The read-only note, larger so it reads at a glance from the dock. */
+.dock > .tour-note p { font-size: clamp(12px, 0.5vw + 7px, 15px); line-height: 1.45; }
+.dock > .tour-note .tour-play { font-size: clamp(12px, 0.4vw + 7px, 14px); padding: 10px 20px; border-radius: 14px; }
+
+/* Help text on the player buttons: a small label above the button on hover or keyboard focus. */
+.g-btns button { position: relative; }
+.g-btns button[data-tip]::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); right: 0; z-index: 80; white-space: nowrap; pointer-events: none;
+  padding: 5px 9px; border-radius: 8px; font: 500 11.5px/1.2 var(--sans); letter-spacing: 0;
+  background: var(--text); color: var(--bg); opacity: 0; translate: 0 3px; transition: opacity .15s, translate .15s;
+}
+.g-btns button[data-tip]:hover::after, .g-btns button[data-tip]:focus-visible::after { opacity: 1; translate: 0 0; transition-delay: .25s; }
+
+/* The tiles read left to right; the card sits in the middle of the pane, top to bottom. */
+.w-tile { text-align: left; }
+.w-tile .wt-top { flex-wrap: wrap; row-gap: 0; }
+.w-tile .wt-name { white-space: nowrap; }
+.thread:has(> .welcome) { display: flex; flex-direction: column; justify-content: center; }
+.thread > .welcome { width: 100%; }
+
+
+/* The hint under the tiles: one plain sentence, then the keys as real key caps. */
+.welcome .w-meta { margin: calc(12px * var(--u)) 0 0; display: flex; flex-direction: column; align-items: center; gap: 8px; font: 500 max(11px, calc(11.5px * var(--u)))/1.3 var(--sans); color: var(--muted); }
+.w-meta .wm-lead { color: var(--text); font-weight: 600; }
+.w-meta .wm-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; }
+.w-meta .wm-keys > span { display: inline-flex; align-items: center; gap: 5px; }
+.w-meta kbd { display: inline-block; min-width: 1.6em; padding: 2px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 6px; background: var(--surface); color: var(--text); font: 600 .85em/1.2 var(--mono); text-align: center; }
+
+/* The default split while the tour plays: an even halves, so the graph keeps its size and the card and
+   the chat have room. (A visitor can still drag it; it is not remembered.) */
+.tour-only main { --gw: 50%; }
+
+/* The person is conditional: a dashed arrow and a dashed ring, labelled "if risky". */
+
+/* The header chip glows softly while the narration introduces the person asking. */
+.tour-only .id-btn.tour-pulse { border-color: var(--jev); animation: whoPulse 1.8s ease-in-out infinite; }
+@keyframes whoPulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--jev) 40%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--jev) 0%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .tour-only .id-btn.tour-pulse { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--jev) 30%, transparent); } }
+
+/* Lighter tour tiles: one short line each, the length beside the name, no tick row. */
+.w-tile { padding: 9px 13px 10px; gap: 2px; border-radius: 14px; }
+.w-tile .wt-top { flex-wrap: nowrap; align-items: baseline; }
+.w-tile .wt-name { font-size: max(12.5px, calc(14px * var(--u))); font-weight: 600; }
+.w-tile .wt-len { font-size: max(9.5px, calc(10.5px * var(--u))); }
+.w-tile .wt-blurb { font-size: max(11px, calc(12px * var(--u))); opacity: .78; }
+.w-tile .wt-ticks { display: none; }
+.w-cuts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.w-tile { min-width: 0; }
+
+
+.w-tag .t-fast, .w-tag .t-slow { font-weight: 650; }
+
+.welcome .w-sub { font-size: max(11px, calc(11.5px * var(--u))); }
+
+/* ---- One type scale for the tour UI ------------------------------------------------------------
+   Everything here is a multiple of --tf, which follows the window width (12px on a small laptop, 16px
+   on a large monitor), so the card, the tiles, the caption bar and the note keep the same proportions
+   to each other and to the page at every size. No zoom hacks. */
+:root { --tf: clamp(12px, calc(0.62vw + 5px), 16px); }
+.welcome { max-width: calc(var(--tf) * 46); padding: clamp(6px, 2vh, 20px) calc(var(--tf) * 1.2) 20px; }
+.welcome .w-mark svg { width: calc(var(--tf) * 2.5); height: calc(var(--tf) * 2.5); }
+.welcome h1 { font-size: calc(var(--tf) * 2.7); margin: calc(var(--tf) * .35) 0 calc(var(--tf) * .15); }
+.welcome .w-tag { font-size: calc(var(--tf) * 1.5); }
+.welcome .w-sub { font-size: calc(var(--tf) * .95); margin-top: calc(var(--tf) * .35); max-width: none; }
+.w-lanes { width: min(100%, calc(var(--tf) * 36)); margin-top: calc(var(--tf) * .7); }
+.w-cuts { gap: calc(var(--tf) * .8); margin-top: calc(var(--tf) * 1.3); }
+.w-tile { padding: calc(var(--tf) * .8) calc(var(--tf) * 1); border-radius: calc(var(--tf) * 1); gap: calc(var(--tf) * .2); }
+.w-tile .wt-name { font-size: calc(var(--tf) * 1.05); }
+.w-tile .wt-len { font-size: calc(var(--tf) * .78); }
+.w-tile .wt-blurb { font-size: calc(var(--tf) * .88); }
+.dock > .tour-note p { font-size: calc(var(--tf) * 1.05); }
+.dock > .tour-note .tour-play { font-size: calc(var(--tf) * .95); padding: calc(var(--tf) * .75) calc(var(--tf) * 1.5); }
+.g-say { font-size: calc(var(--tf) * 1.1); }
+.g-top { font-size: calc(var(--tf) * .8); }
+.welcome h1 { font-size: calc(var(--tf) * 2.4); }
+.welcome .w-tag { font-size: calc(var(--tf) * 1.35); }
+.w-cuts { width: min(100%, calc(var(--tf) * 36)); margin-left: auto; margin-right: auto; }
+.dock > .tour-note p { font-size: calc(var(--tf) * .95); }
+.dock > .tour-note .tour-play { font-size: calc(var(--tf) * .9); }
+.g-say { font-size: calc(var(--tf) * 1.02); }
+
+/* ---- Phones (LinkedIn's main audience) -----------------------------------------------------------
+   Header, then the graph, then the chat and welcome card, then the dock pinned to the bottom. The
+   page never scrolls sideways; the metric row scrolls inside itself. */
+@media (max-width: 900px) {
+  body.tour-only { grid-template-rows: auto minmax(0, 1fr) var(--dock-h); }
+  .tour-only main { grid-template-rows: minmax(0, 40%) minmax(0, 1fr); --gw: 100%; }
+  :root { --tf: 12.5px; --dock-h: 214px; }
+  .tour-only .dock { height: var(--dock-h); }
+  .tour-only .theme { left: 12px; bottom: auto; top: 8px; position: absolute; }
+  .dock > .guide { padding: 0 14px; grid-template-columns: auto 1fr; row-gap: 4px; align-content: center; }
+  .guide .g-orb { grid-column: 1; grid-row: 1; width: 34px; height: 34px; margin: 0; }
+  .guide .g-top { grid-column: 2; grid-row: 1; align-self: center; }
+  .guide .g-say { grid-column: 1 / -1; grid-row: 2; height: 6.9em; font-size: 12.8px; line-height: 1.38; margin: 0; }
+  .guide .g-btns { grid-column: 1 / -1; grid-row: 3; margin: 2px 0 0; justify-content: space-between; }
+  .g-btns button { width: 38px; height: 38px; }
+  .g-btns .g-main { width: 44px; height: 44px; }
+  .g-btns button[data-tip]::after { display: none; }
+  .dock > .tour-note { flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; width: calc(100% - 28px); padding: 0; }
+  .dock > .tour-note p { font-size: 13px; }
+  .dock > .tour-note .tour-play { width: 100%; font-size: 14px; padding: 12px; }
+  .welcome { padding: 8px 14px 16px; }
+  .welcome .w-sub { display: none; }
+  .w-lanes { width: min(100%, 300px); margin-top: 4px; }
+  .w-cuts { grid-template-columns: 1fr; width: 100%; gap: 8px; margin-top: 10px; }
+  .w-tile { padding: 10px 12px; }
+  .w-tile .wt-name { font-size: 14px; } .w-tile .wt-blurb { font-size: 12px; } .w-tile .wt-len { font-size: 11px; }
+  .welcome h1 { font-size: 28px; } .welcome .w-tag { font-size: 17px; }
+}
+
+@media (max-width: 900px) {
+  .tour-only main { grid-template-rows: minmax(0, 46%) minmax(0, 1fr); }
+  .tour-only .zoom { display: none; }
+  .dock > .tour-note { left: 14px; right: 14px; width: auto; margin: 0; padding: 0; inset-inline: 14px; }
+  .dock > .tour-note p { flex: none; margin: 0; }
+}
+@media (max-width: 900px) {
+  .welcome .w-mark, .w-lanes { display: none; }
+  .welcome { padding-top: 12px; }
+  .welcome h1 { margin: 0 0 2px; }
+  .w-cuts { margin-top: 12px; }
+}
+@media (max-width: 900px) { .tour-only .graph-title { display: none; } }
+/* Small phones (360 to 400 px wide): a little more room for the longest caption, a touch smaller text. */
+@media (max-width: 400px) {
+  :root { --dock-h: 226px; }
+  .guide .g-say { font-size: 12.2px; height: 7.9em; }
+  .welcome { padding-top: 6px; padding-bottom: 10px; }
+  .welcome h1 { font-size: 26px; }
+  .w-tile { padding: 8px 11px; }
+}
+@media (max-width: 900px) { .tour-only .dock > .tour-note { left: 14px; right: 14px; width: auto; max-width: none; padding: 0 !important; } }
+
+/* ======================================================================================================
+   PHONE (portrait, up to 700px): the tour as a story. Status strip on top, one big step card, the
+   latest result under it, a bottom sheet with the caption and the thumb controls. The full graph opens
+   as a sheet. These rules come last on purpose: they replace the earlier squeezed-console phone rules.
+   ====================================================================================================== */
+.m-only, .m-step, .m-backdrop, .g-btns .m-only { display: none; }
+@media (max-width: 700px) and (orientation: portrait) {
+  :root { --tf: 13px; --sheet-h: 270px; }
+  .m-only, .g-btns .m-only { display: grid; }
+
+  /* the status strip: wordmark, the person asking, the two cost pills */
+  body.tour-only { grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+  header { padding: 14px 12px 8px; gap: 8px; row-gap: 8px; flex-wrap: wrap; align-items: center; }
+  header .product, header .tagline { display: none; }
+  .brand small { font-size: 12px; }
+  .idsw { margin-left: auto; }
+  .tour-only .theme { position: static; order: 3; margin: 0; }
+  .id-btn { height: 32px; }
+  .metrics { order: 5; width: 100%; margin: 0; display: flex; gap: 8px; overflow: visible; border: 0; background: none; box-shadow: none; }
+  .metrics .metric { flex: 1 1 0; display: flex; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; }
+  .metrics .metric:nth-child(n+3) { display: none; }
+  .metrics .metric output { display: none; }
+  .metrics .metric .m-l { font-size: 10.5px; letter-spacing: .08em; }
+  .metrics .metric small { display: inline; font-size: 11px; white-space: nowrap; }
+
+  /* the stage */
+  .tour-only main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); }
+  .split { display: none; }
+  .tour-only .chat { display: flex; flex-direction: column; min-height: 0; }
+  .tour-live .thread { padding-bottom: calc(var(--sheet-h) + 10px); }
+  .welcome .w-mark, .w-lanes { display: block; }
+  .w-lanes { width: min(100%, 320px); }
+  .welcome .w-sub { display: block; font-size: 12.5px; }
+  .welcome h1 { font-size: 30px; } .welcome .w-tag { font-size: 18px; }
+  .w-cuts { grid-template-columns: 1fr; width: 100%; gap: 10px; }
+  .tour-only .dock > .tour-note { display: none; }
+
+  /* the step card */
+  body.tour-live.m-run .m-step { display: grid; }
+  .m-step { grid-template-columns: 14px 1fr; gap: 12px; margin: 10px 12px 0; padding: 14px 14px 12px 12px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 18px; box-shadow: 0 10px 30px -22px color-mix(in srgb, var(--text) 40%, transparent); -webkit-tap-highlight-color: transparent; }
+  .ms-rail { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; position: relative; }
+  .ms-rail::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 50%; width: 2px; translate: -50% 0; background: var(--line-strong); }
+  .ms-rail li { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+  .ms-rail li.on { background: var(--jev); box-shadow: 0 0 0 4px color-mix(in srgb, var(--jev) 22%, transparent); }
+  .m-step[data-mode="s2"] .ms-rail li.on { background: var(--llm); box-shadow: 0 0 0 4px color-mix(in srgb, var(--llm) 22%, transparent); }
+  .m-step[data-mode="human"] .ms-rail li.on { background: var(--hitl); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hitl) 22%, transparent); }
+  .ms-head { display: flex; align-items: center; gap: 12px; }
+  .ms-ico { width: 46px; height: 46px; flex: none; }
+  .ms-ico .tile { fill: var(--jev-s); } .ms-ico .ico { fill: var(--jev); }
+  .m-step[data-mode="s2"] .ms-ico .tile { fill: var(--llm-s); }
+  .ms-kind { display: block; font: 600 10.5px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--jev); }
+  .m-step[data-mode="s2"] .ms-kind { color: var(--llm); } .m-step[data-mode="human"] .ms-kind { color: var(--hitl); } .m-step[data-mode="rule"] .ms-kind { color: var(--muted); }
+  .ms-name { display: block; font: 700 22px/1.15 var(--sans); letter-spacing: -.02em; color: var(--text); }
+  .ms-read { margin: 8px 0 0; font: 12.5px/1.35 var(--mono); color: var(--muted); }
+  .ms-nums { display: flex; gap: 22px; margin-top: 10px; }
+  .ms-nums b { display: block; font: 700 24px/1.1 var(--sans); letter-spacing: -.02em; color: var(--text); }
+  .ms-nums span { font: 11px var(--mono); color: var(--muted); }
+
+  /* the sheet at the bottom: caption, orb, thumb controls */
+  body.tour-only { padding-bottom: 0; }
+  .tour-only .dock { position: fixed; left: 0; right: 0; bottom: 0; top: auto; height: var(--sheet-h); transform: translateY(108%); transition: transform .4s cubic-bezier(.22, 1, .36, 1); z-index: 60; border-radius: 20px 20px 0 0; border: 1px solid var(--line); border-bottom: 0; box-shadow: 0 -14px 40px -24px color-mix(in srgb, var(--text) 45%, transparent); background: var(--elev); }
+  .tour-live .dock { transform: none; }
+  .dock > .guide { padding: 0 14px calc(8px + env(safe-area-inset-bottom)); }
+  .guide .g-ticks { position: fixed; top: 6px; left: 10px; right: 10px; z-index: 95; gap: 3px; }
+  .guide .g-ticks li { height: 3px; border-radius: 3px; margin: 0; }
+  .guide .g-say { height: 7em; font-size: 13.2px; line-height: 1.4; }
+  .guide .g-btns { justify-content: space-between; }
+  .g-btns button { width: 40px; height: 40px; }
+  .g-btns .g-main { width: 48px; height: 48px; }
+  .g-btns button[data-tip]::after { display: none; }
+
+  /* the full graph as a sheet */
+  .tour-only .graph-pane { display: flex; position: fixed; left: 0; right: 0; bottom: 0; height: 54dvh; z-index: 90; border-radius: 20px 20px 0 0; overflow: hidden; transform: translateY(110%); transition: transform .4s cubic-bezier(.22, 1, .36, 1); border: 1px solid var(--line-strong); }
+  body.m-graph .graph-pane { transform: none; }
+  .tour-only .graph-title { display: block; }
+  .tour-only .zoom { display: flex; }
+  body.m-graph .m-backdrop { display: block; position: fixed; inset: 0; z-index: 85; background: color-mix(in srgb, var(--text) 35%, transparent); }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .tour-only .theme { position: relative; }
+  .thread:has(> .welcome) { justify-content: flex-start; padding-top: 3vh; }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  /* only the newest result is shown under the step card; the story moves on, it does not pile up */
+  .tour-only .theme { align-self: center; }
+  :root { --sheet-h: 258px; }
+  .metrics .metric small:empty { display: none; }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  /* the icon is drawn like the graph's own: an outline, not a filled blob */
+  .ms-ico .ico { fill: none; stroke: var(--jev); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .m-step[data-mode="s2"] .ms-ico .ico { stroke: var(--llm); }
+  .m-step[data-mode="human"] .ms-ico .ico { stroke: var(--hitl); }
+  .m-step[data-mode="rule"] .ms-ico .ico { stroke: var(--muted); }
+  .m-step[data-mode="human"] .ms-ico .tile { fill: var(--hitl-s); }
+  .m-step[data-mode="rule"] .ms-ico .tile { fill: var(--surface-2, var(--line)); }
+  .ms-ico image { clip-path: none; }
+
+  /* header: row one is wordmark, the person asking and the dark switch; row two is the two cost pills */
+  header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; padding: 22px 12px 8px; gap: 8px; }
+  header .brand { min-width: 0; }
+  .idsw { margin-left: 0; }
+  .tour-only .theme { order: 0; grid-column: 3; align-self: center; }
+  .metrics { grid-column: 1 / -1; }
+  .metrics .metric .m-l { letter-spacing: .04em; font-size: 10px; gap: 4px; }
+  .metrics .metric .m-l img { display: none; }
+  .metrics .metric small { font-size: 11px; }
+
+  /* only the newest result block and its follow-up are shown */
+  body.m-run .thread:has(> .m-latest) > :not(.m-latest):not(.m-latest ~ *) { display: none; }
+  .tour-live .thread { scroll-behavior: auto; scroll-padding-top: 6px; }
+  .m-step { position: relative; z-index: 2; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  header .brand { grid-column: 1; grid-row: 1; }
+  header .idsw { grid-column: 2; grid-row: 1; }
+  header .theme, .tour-only header .theme { grid-column: 3; grid-row: 1; }
+  header .metrics { grid-column: 1 / -1; grid-row: 2; }
+  .tl-total, .tl-head output, .tl-head .pill { white-space: nowrap; }
+}
+
+.w-lanes .lb { fill: var(--text); }
+
+/* Phone header and caption: written with enough weight to beat the page's own inline rules. */
+@media (max-width: 700px) and (orientation: portrait) {
+  body.tour-only header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto auto; align-items: center; flex-wrap: nowrap; gap: 8px; padding: 22px 12px 8px; }
+  body.tour-only header .brand { grid-column: 1; grid-row: 1; min-width: 0; }
+  body.tour-only header .idsw { grid-column: 2; grid-row: 1; margin: 0; }
+  body.tour-only header .theme { grid-column: 3; grid-row: 1; order: 0; position: relative; margin: 0; left: auto; bottom: auto; top: auto; }
+  body.tour-only header .metrics { grid-column: 1 / -1; grid-row: 2; order: 0; width: auto; margin: 0; }
+  :root { --sheet-h: 276px; }
+  body.tour-only .guide .g-say { align-items: flex-start; height: 8.6em; font-size: 12.7px; line-height: 1.38; }
+}
+
+/* PHONE bottom strip: running titles and a slim row of controls, nothing else. */
+@media (max-width: 700px) and (orientation: portrait) {
+  :root { --sheet-h: 126px; }
+  body.tour-only .dock { border-radius: 16px 16px 0 0; }
+  body.tour-only .dock > .guide { padding: 10px 14px calc(8px + env(safe-area-inset-bottom)); grid-template-columns: 1fr; row-gap: 6px; align-content: center; }
+  body.tour-only .guide .g-orb, body.tour-only .guide .g-top { display: none; }
+  body.tour-only .guide .g-say { grid-column: 1; grid-row: 1; position: relative; height: 2.9em; font-size: 14px; line-height: 1.45; margin: 0; align-items: flex-start; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 .5em, #000 calc(100% - .5em), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 .5em, #000 calc(100% - .5em), transparent 100%); }
+  body.tour-only .guide .g-btns { grid-column: 1; grid-row: 2; margin: 0; }
+  body.tour-only .g-btns button { width: 36px; height: 36px; }
+  body.tour-only .g-btns .g-main { width: 42px; height: 42px; }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  /* a slim top bar: one row, no cost pills (the step card carries them) */
+  body.tour-only header { padding: 16px 12px 6px; grid-template-rows: auto; gap: 8px; }
+  body.tour-only header .metrics { display: none; }
+  body.tour-only header .brand small { font-size: 12px; }
+  body.tour-only header .brand .mark { width: 22px; height: 22px; }
+  body.tour-only .id-btn { height: 30px; }
+  body.tour-only .theme { transform: scale(.9); }
+
+  .ms-split { display: flex; gap: 8px; margin-top: 10px; }
+  .ms-p { font: 11.5px/1 var(--mono); color: var(--muted); padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px; }
+  .ms-p b { font-weight: 600; margin-left: 3px; }
+  .ms-p.s1 { color: var(--jev); border-color: color-mix(in srgb, var(--jev) 35%, var(--line)); }
+  .ms-p.s2 { color: var(--llm); border-color: color-mix(in srgb, var(--llm) 35%, var(--line)); }
+
+  /* the graph button says what it is: a pill with a workflow icon and a word */
+  body.tour-only .g-btns #g-graph { width: auto; padding: 0 12px 0 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; color: var(--jev); border-color: color-mix(in srgb, var(--jev) 40%, var(--line)); }
+  #g-graph span { font: 600 12px/1 var(--sans); }
+  #g-graph svg { width: 16px; height: 16px; }
+  :root { --sheet-h: 120px; }
+}
+
+/* PHONE step card, simplified: the step's icon, kind and name, and how long it took. Nothing else. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .m-step { grid-template-columns: 1fr; padding: 12px 14px; }
+  .ms-rail, .ms-read, .ms-split, .ms-nums > div:nth-child(2) { display: none; }
+  .ms-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .ms-head { flex: 1; min-width: 0; }
+  .ms-ico { width: 40px; height: 40px; }
+  .ms-name { font-size: 20px; }
+  .ms-nums { margin: 0; }
+  .ms-nums b { font-size: 22px; white-space: nowrap; }
+  .ms-nums span { display: block; text-align: right; }
+}
+
+/* ---- Phone welcome: tell people where to tap, make the lane picture readable, tiles in the thumb zone ---- */
+.w-pick { display: none; }
+.wt-play { display: none; }
+@media (max-width: 700px) and (orientation: portrait) {
+  body:not(.tour-live) .id-btn { display: none; }
+  .thread:has(> .welcome) { justify-content: flex-start; overflow-y: auto; }
+  .thread > .welcome { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 100%; padding-bottom: 14px; }
+  .welcome .w-lanes { width: 100%; max-width: 480px; margin: auto; padding-top: 14px; }
+  .w-lanes .lb { font-size: 11.5px; }
+  .w-lanes .chip text { font-size: 12px; }
+  .w-lanes .ln { stroke-width: 3.5; }
+  .w-lanes .dot { r: 7; }
+  .w-lanes .req { r: 9; }
+  .w-pick { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 10px; padding-top: 14px; font: 600 13px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .w-pick i { font-style: normal; font-size: 16px; color: var(--brand); animation: pickBob 1.4s ease-in-out infinite; }
+  .w-cuts { margin-top: 0; }
+  .w-tile.primary .wt-play { display: inline; font-size: .8em; margin-right: 2px; animation: pickPulse 1.6s ease-in-out infinite; }
+}
+@keyframes pickBob { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
+@keyframes pickPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .w-pick i, .wt-play { animation: none !important; } }
+
+@media (max-width: 700px) and (orientation: portrait) { .tour-only .graph-pane { height: 72dvh; } }
+
+/* Before the tour plays the dock only holds the one-line read-only note, so it stays slim. The
+   guide needs the full height, so the dock grows back once the tour is live. */
+@media (min-width: 901px) {
+  body.tour-only:not(.tour-live) { --dock-h: 60px; }
+  body.tour-only { transition: grid-template-rows .3s ease; }
+}
+
+/* A slimmer guide dock on desktop: smaller caption and orb, so the bar takes less of the page. */
+@media (min-width: 901px) {
+  :root { --dock-h: 88px; }
+  .g-say { font-size: 12.5px; line-height: 1.4; height: 4.2em; }
+  .guide .g-orb { width: 52px; height: 52px; margin-left: 0; }
+  .g-top { font-size: 10px; }
+}
+@media (min-width: 901px) and (max-width: 1320px) {
+  :root { --dock-h: 104px; }
+  .g-say { height: 5.6em; }
+}

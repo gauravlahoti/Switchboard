@@ -9,7 +9,11 @@ JEV_PRICE_PER_MTOK_IN = 0.042
 
 
 def _dump(question: Any) -> Any:
-    return question.model_dump(mode="json", exclude_none=True) if hasattr(question, "model_dump") else repr(question)
+    return (
+        question.model_dump(mode="json", exclude_none=True)
+        if hasattr(question, "model_dump")
+        else repr(question)
+    )
 
 
 async def ask_jev(
@@ -35,8 +39,14 @@ async def ask_jev(
         raw = {
             "model": response.model,
             "request_id": response.request_id,
-            "usage": {"input_tokens": response.usage.input_tokens, "output_tokens": response.usage.output_tokens},
-            "answers": {name: answer.model_dump(mode="json") for name, answer in response.answers.items()},
+            "usage": {
+                "input_tokens": response.usage.input_tokens,
+                "output_tokens": response.usage.output_tokens,
+            },
+            "answers": {
+                name: answer.model_dump(mode="json")
+                for name, answer in response.answers.items()
+            },
             "request": {
                 "model": JEV_MODEL,
                 "state": state,
