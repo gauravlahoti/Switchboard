@@ -13,7 +13,7 @@
   },
   "short": {
    "label": "Short",
-   "length": "Under a minute"
+   "length": "About a minute"
   }
  },
  "outro": "That is Switchboard. Fast, cheap decisions where a decision is enough, and an LLM only where language or reasoning is needed.",
@@ -27,7 +27,8 @@
    "say": "This is Switchboard, an IT service desk agent. It uses two kinds of AI on purpose. Jev makes quick decisions for a tiny fraction of a cent. Gemini, an LLM, does the language and reasoning, and nothing else. This is a real recorded run. Watch the graph, and the cost and timing above.",
    "cuts": [
     "highlight",
-    "full"
+    "full",
+    "short"
    ]
   },
   {
@@ -274,7 +275,8 @@
    "say": "That is Switchboard. Fast, cheap decisions from Jev. Language and reasoning from Gemini, only where it earns its cost. And a person for anything risky. More at gauravlahoti dot dev.",
    "cuts": [
     "highlight",
-    "full"
+    "full",
+    "short"
    ],
    "text": "That is Switchboard. Fast, cheap decisions from Jev. Language and reasoning from Gemini, only where it earns its cost. And a person for anything risky. More at gauravlahoti.dev."
   }
