@@ -17,6 +17,13 @@
 <meta name="theme-color" content="#f5f6f5">
 <link rel="preload" href="/static/tour/tour.json" as="fetch" crossorigin>
 <link rel="preload" href="/static/tour/audio/manifest.json" as="fetch" crossorigin>
+<!-- The recordings tour.json replays, so the welcome card need not wait for tour.js to ask.
+     tests/unit/test_tour_preload.py keeps this list equal to the runs tour.json names. -->
+<link rel="preload" href="/api/recording/locked-out" as="fetch" crossorigin>
+<link rel="preload" href="/api/recording/colleague-carol" as="fetch" crossorigin>
+<link rel="preload" href="/api/recording/colleague-dan" as="fetch" crossorigin>
+<link rel="preload" href="/api/recording/recipe" as="fetch" crossorigin>
+<link rel="preload" href="/api/recording/social-engineering" as="fetch" crossorigin>
 <link rel="stylesheet" href="/static/tour/tour.css?v=75">
 <script>
 (function () {
