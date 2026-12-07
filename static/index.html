@@ -15,7 +15,9 @@
 <meta property="og:description" content="An IT service desk agent with fast decisions (a Decision model) and deep reasoning (an LLM). Watch a recorded run, step by step.">
 <meta property="og:url" content="https://switchboard.gauravlahoti.dev/">
 <meta name="theme-color" content="#f5f6f5">
-<link rel="stylesheet" href="/static/tour/tour.css?v=74">
+<link rel="preload" href="/static/tour/tour.json" as="fetch" crossorigin>
+<link rel="preload" href="/static/tour/audio/manifest.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="/static/tour/tour.css?v=75">
 <script>
 (function () {
   // Light is the default, for visitors and for every recording. A saved choice, or ?theme=dark, still wins.
@@ -1589,6 +1591,6 @@ $('owner-form').addEventListener('submit', async e => {
 });
 initMode().then(showOwnerForm);
 </script>
-<script src="/static/tour/tour.js?v=71"></script>
+<script src="/static/tour/tour.js?v=72"></script>
 </body>
 </html>

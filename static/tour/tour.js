@@ -53,12 +53,19 @@
     return res.json();
   }
 
-  async function load() {
-    if (tour) return;
-    tour = await getJson('/static/tour/tour.json');
-    manifest = (await getJson(AUDIO_DIR + '/manifest.json', true)) || {};
-    const slugs = [...new Set(tour.beats.map(b => b.run).filter(Boolean))];
-    await Promise.all(slugs.map(async s => { recs[s] = await getJson('/api/recording/' + s); }));
+  // The welcome card waits on this, so nothing in it runs one after another that could run at once:
+  // tour.json and the manifest are preloaded by the page head, and the recordings start as soon as
+  // tour.json names them. One shared promise, so the card and a quick tap never fetch twice.
+  let loading = null;
+  function load() {
+    if (tour) return Promise.resolve();
+    if (!loading) loading = (async () => {
+      const [t, m] = await Promise.all([getJson('/static/tour/tour.json'), getJson(AUDIO_DIR + '/manifest.json', true)]);
+      const slugs = [...new Set(t.beats.map(b => b.run).filter(Boolean))];
+      await Promise.all(slugs.map(async s => { recs[s] = await getJson('/api/recording/' + s); }));
+      manifest = m || {}; tour = t;
+    })().catch(err => { loading = null; throw err; });
+    return loading;
   }
 
   // ---------------------------------------------------------------- cues
@@ -682,10 +689,15 @@
     const go = $('tour-start'); if (go) go.addEventListener('click', () => start('highlight'));
     if (isPhone()) buildPhone();
     // The welcome card shows once the page has decided it is a tour; ?tour starts it for testing.
-    const wait = setInterval(() => {
-      if (document.body.classList.contains('tour-only')) { clearInterval(wait); load().then(showWelcome).catch(() => showWelcome()); }
-    }, 150);
-    setTimeout(() => clearInterval(wait), 8000);
+    // The server usually marks it already, so show the card at once and poll only as a fallback.
+    const welcome = () => load().then(showWelcome).catch(() => showWelcome());
+    if (document.body.classList.contains('tour-only')) welcome();
+    else {
+      const wait = setInterval(() => {
+        if (document.body.classList.contains('tour-only')) { clearInterval(wait); welcome(); }
+      }, 150);
+      setTimeout(() => clearInterval(wait), 8000);
+    }
     const qs = new URLSearchParams(location.search); if (qs.has('cut') || qs.has('tour')) setTimeout(() => start(qs.get('cut') || 'highlight'), 600);
   });
 })();

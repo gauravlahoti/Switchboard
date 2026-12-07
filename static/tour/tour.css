@@ -81,7 +81,7 @@ body.tour-only { grid-template-rows: auto 1fr var(--dock-h); }
    (a fast lane for Jev, a slow one for Gemini, a person for the risky write) drawn with the real
    numbers from the recorded run. */
 .chat { background: radial-gradient(60% 45% at 50% 0%, color-mix(in srgb, var(--jev) 9%, transparent), transparent 70%), radial-gradient(55% 40% at 85% 100%, color-mix(in srgb, var(--llm) 8%, transparent), transparent 70%), var(--bg); }
-.welcome { margin: 0 auto; max-width: 42em; padding: clamp(6px, 2vh, 22px) calc(20px * var(--u)) 20px; text-align: center; animation: cardIn .5s ease both; }
+.welcome { margin: 0 auto; max-width: 42em; padding: clamp(6px, 2vh, 22px) calc(20px * var(--u)) 20px; text-align: center; animation: cardIn .25s ease both; }
 @keyframes cardIn { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
 .welcome .w-mark svg { width: calc(30px * var(--u)); height: calc(30px * var(--u)); min-width: 26px; color: var(--text); overflow: visible; }
 .welcome h1 { margin: calc(4px * var(--u)) 0 calc(2px * var(--u)); font: 700 max(24px, calc(32px * var(--u)))/1.05 var(--sans); letter-spacing: -.03em; }

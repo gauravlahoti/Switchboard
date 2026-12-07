@@ -12,4 +12,5 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · versions fol
 - `README.md` renamed `Readme.md` (root docs are Title case).
 
 ### Fixed
+- The tour's welcome card shows about twice as fast on a phone: the tour data is preloaded and fetched in parallel, not one file after another, and the card fades in quicker.
 - Exiting the tour now always stops the narration, even after skipping steps quickly.
